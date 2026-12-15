@@ -10,8 +10,8 @@ config_version=5
 
 [application]
 
-config/name="Godot Character Creator"
-config/description="A procedural 3D character creator built with Godot 4."
+config/name="Godot Creature Creator"
+config/description="A procedural 3D creature creator built with Godot 4."
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7")
 
