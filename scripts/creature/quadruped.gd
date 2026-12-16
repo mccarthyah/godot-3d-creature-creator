@@ -1,5 +1,9 @@
 extends Node3D
 
+const ShellFur = preload("res://scripts/creature/fur/shell_fur.gd")
+const ScaleDisplacement = preload("res://scripts/creature/scale_displacement.gd")
+const SurfaceGeometry = preload("res://scripts/creature/surface_geometry.gd")
+
 var joints: Array[Node3D] = []
 var knees: Array[Node3D] = []
 var tail_joint: Node3D
@@ -35,6 +39,7 @@ var pose_start: Dictionary = {}
 var ground_height := 0.0
 var surface_style := 0
 var body_color := Color.WHITE
+var surface_textures: Dictionary = {}
 var archetype := 0
 var wings: Array[Node3D] = []
 var segments: Array[Node3D] = []
@@ -57,10 +62,20 @@ func part(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color: Color)
 				mat.emission_enabled = true
 				mat.emission = color
 				mat.emission_energy_multiplier = 0.35
+			_:
+				if surface_style >= 4:
+					_apply_surface(mat, surface_style)
 	item.material_override = mat
 	parent.add_child(item)
 	item.position = pos
 	item.scale = size
+	if color == body_color:
+		if surface_style == 4:
+			ShellFur.attach(item, color)
+		elif surface_style == 5:
+			ScaleDisplacement.apply(item)
+		elif surface_style == 7:
+			SurfaceGeometry.attach(item, surface_style, color)
 	return item
 
 func oval(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
@@ -214,13 +229,6 @@ func rebuild(p: Dictionary) -> void:
 	var marking := int(p.get("markings", 0))
 	if marking == 2:
 		oval(head_joint, Vector3(0, 0.39, 0.35), Vector3(0.08, 0.10, 0.045), accent)
-	elif marking == 1:
-		for side in [-1.0, 1.0]:
-			oval(head_joint, Vector3(side * 0.30, 0.06, 0.40), Vector3(0.07, 0.04, 0.045), accent)
-	elif marking == 3:
-		for side in [-1.0, 1.0]:
-			for i in 3:
-				oval(body_root, Vector3(side * w * 0.94, 0.08, (i - 1) * 0.23 * length), Vector3(0.035, 0.075, 0.08), accent)
 	for side in [-1.0, 1.0]:
 		var eye := pivot(head_joint, _anchor(Vector3(0, 0.13, 0.12), Vector3(0.43, 0.38, 0.38) * _head_shape(int(p.head)), Vector3(side * 0.255, 0.20, 0.39), 0.035))
 		eyes_nodes.append(eye)
@@ -724,22 +732,85 @@ func _build_foot(parent: Node3D, pos: Vector3, bulk: float, style: int, secondar
 			else:
 				oval(parent, origin, Vector3(0.07 if style == 5 else 0.035, 0.035, 0.12 if style == 5 else 0.085), secondary if style == 5 else accent)
 
+# Baked vertex pigmentation avoids raised decals and follows articulated meshes.
 func _add_extra_markings(p: Dictionary) -> void:
 	var style := int(p.markings)
-	var tint: Color = p.accent
-	if style == 5:
-		var z := 0.39 if archetype == 0 else (0.29 if archetype == 1 else 0.25)
-		oval(head_joint, Vector3(0, 0.28, z), Vector3(0.065, 0.15, 0.045), tint)
-	elif style in [4, 6] and archetype in [0, 5]:
-		var bulk: float = p.bulk
-		var length: float = p.length
-		for i in 3:
-			var z := (i - 1) * 0.21 * length
-			if style == 4:
-				oval(body_root, Vector3(0, 0.36, z), Vector3(0.24 * bulk, 0.045, 0.065), tint)
-			else:
-				for side in [-1.0, 1.0]:
-					oval(body_root, Vector3(side * 0.34 * bulk, 0.12, z), Vector3(0.055, 0.085, 0.095), tint)
+	if style in [0, 2]:
+		return
+	var facial := style in [1, 5]
+	var root: Node3D = head_joint if facial else body_root
+	if facial and archetype in [2, 3]:
+		root = body_root
+	var targets: Array[Node3D] = [root]
+	if not facial and archetype == 6:
+		targets.assign(segments)
+	for target in targets:
+		var chosen: MeshInstance3D = null
+		var largest := 0.0
+		for child in target.get_children():
+			if child is MeshInstance3D:
+				var mat := child.material_override as StandardMaterial3D
+				if mat == null or mat.albedo_color != body_color:
+					continue
+				var size: Vector3 = child.mesh.get_aabb().size * child.scale.abs()
+				var volume := size.x * size.y * size.z
+				if volume > largest:
+					largest = volume
+					chosen = child
+		if chosen != null:
+			_pigment_mesh(chosen, style, p.accent)
+
+func _pigment_mesh(item: MeshInstance3D, style: int, tint: Color) -> void:
+	var source := item.mesh
+	var bounds := source.get_aabb()
+	var half := bounds.size * 0.5
+	var result := ArrayMesh.new()
+	for surface in range(source.get_surface_count()):
+		var arrays := source.surface_get_arrays(surface)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var colors := PackedColorArray()
+		for vertex in vertices:
+			var q := (vertex - bounds.get_center()) / Vector3(maxf(half.x, 0.001), maxf(half.y, 0.001), maxf(half.z, 0.001))
+			q = item.basis.orthonormalized() * q
+			var mask := 0.0
+			match style:
+				1: mask = (1.0 - smoothstep(0.12, 0.30, Vector2(absf(q.x) - 0.65, q.y + 0.12).length())) * smoothstep(0.25, 0.65, q.z)
+				3: mask = (1.0 - smoothstep(0.12, 0.30, Vector2(q.y - 0.05, sin(q.z * 8.0) * 0.45).length())) * smoothstep(0.45, 0.8, absf(q.x))
+				4: mask = smoothstep(0.25, 0.7, q.y) * smoothstep(0.35, 0.8, cos(q.z * 10.0))
+				5: mask = (1.0 - smoothstep(0.10, 0.28, absf(q.x))) * smoothstep(0.05, 0.35, q.y) * smoothstep(0.15, 0.55, q.z)
+				6: mask = smoothstep(0.45, 0.8, absf(q.x)) * smoothstep(0.1, 0.8, cos(q.z * 13.0) * cos(q.y * 12.0))
+			colors.append(body_color.lerp(tint, mask))
+		arrays[Mesh.ARRAY_COLOR] = colors
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	item.mesh = result
+	var mat := item.material_override as StandardMaterial3D
+	mat.albedo_color = Color.WHITE
+	mat.vertex_color_use_as_albedo = true
+
+# Tileable PBR maps imported as actual PNG assets. Shared across creature parts.
+func _apply_surface(mat: StandardMaterial3D, style: int) -> void:
+	if not surface_textures.has(style):
+		var maps: Dictionary = {}
+		for channel in ["albedo", "normal", "roughness", "ao", "metallic"]:
+			var path := "res://textures/creature/%d_%s.png" % [style, channel]
+			maps[channel] = load(path) as Texture2D
+		surface_textures[style] = maps
+	var maps: Dictionary = surface_textures[style]
+	mat.albedo_texture = maps["albedo"]
+	mat.normal_enabled = true
+	mat.normal_texture = maps["normal"]
+	mat.normal_scale = 0.65
+	mat.roughness = 1.0
+	mat.roughness_texture = maps["roughness"]
+	mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	mat.ao_enabled = true
+	mat.ao_texture = maps["ao"]
+	mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	mat.metallic = 1.0 if style == 11 else 0.0
+	mat.metallic_texture = maps["metallic"]
+	mat.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3.ONE * 1.5
 
 ## Sample without automatic recovery or transition blending; used by isolated export rig.
 func export_duration(clip: String) -> float:

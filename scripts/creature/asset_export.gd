@@ -157,6 +157,10 @@ func export_model(values: Dictionary, path: String, clips: Array[String] = [], f
 	model.sample_export_pose("Idle", 0.0)
 	for particle in model.find_children("*", "CPUParticles3D", true, false):
 		particle.free()
+	# Shell shaders cannot be represented by standard glTF materials.
+	for child in model.find_children("*", "MeshInstance3D", true, false):
+		if child.has_meta("creature_fur_shell"):
+			child.free()
 	# Bake per-instance overrides into independent mesh resources for glTF.
 	for child in model.find_children("*", "MeshInstance3D", true, false):
 		var instance := child as MeshInstance3D
