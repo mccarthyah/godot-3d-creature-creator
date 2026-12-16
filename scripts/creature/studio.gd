@@ -6,6 +6,7 @@ var design := Definition.new()
 var creature := Quadruped.new()
 var camera := Camera3D.new()
 var controls: Dictionary = {}
+var control_labels: Dictionary = {}
 var yaw := 0.65
 var pitch := 0.22
 var distance := 5.8
@@ -68,11 +69,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _refresh() -> void:
 	creature.rebuild(design.values)
+	var kind := int(design.values.archetype)
+	for key in ["legs", "paws", "tail", "head", "snout", "markings"]:
+		if controls.has(key):
+			var visible_for_kind: bool = kind == 0 or (kind == 1 and key not in ["paws", "markings"])
+			controls[key].visible = visible_for_kind
+			control_labels[key].visible = visible_for_kind
 
-func _label(box: VBoxContainer, title: String) -> void:
+func _label(box: VBoxContainer, title: String) -> Label:
 	var label := Label.new()
 	label.text = title
 	box.add_child(label)
+	return label
 
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
@@ -89,10 +97,10 @@ func _build_ui() -> void:
 	var box := VBoxContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(box)
-	_label(box, "CREATURE STUDIO / QUADRUPED")
+	_label(box, "CREATURE STUDIO")
 	_label(box, "Drag viewport to orbit • wheel to zoom")
 	for key in Definition.OPTIONS:
-		_label(box, key.capitalize())
+		control_labels[key] = _label(box, key.capitalize())
 		var option := OptionButton.new()
 		for title in Definition.OPTIONS[key]:
 			option.add_item(title)
@@ -106,7 +114,7 @@ func _build_ui() -> void:
 				design.values[key] = index
 				_refresh())
 	for key in ["length", "bulk", "head_size", "legs"]:
-		_label(box, key.capitalize())
+		control_labels[key] = _label(box, key.capitalize())
 		var slider := HSlider.new()
 		slider.min_value = 0.7
 		slider.max_value = 1.35
@@ -118,7 +126,7 @@ func _build_ui() -> void:
 			design.values[key] = value
 			_refresh())
 	for key in ["primary", "secondary", "accent", "eye_color"]:
-		_label(box, key.capitalize())
+		control_labels[key] = _label(box, key.capitalize())
 		var picker := ColorPickerButton.new()
 		picker.color = design.values[key]
 		picker.custom_minimum_size.y = 30

@@ -10,6 +10,8 @@ var clock := 0.0
 var ground_height := 0.0
 var surface_style := 0
 var body_color := Color.WHITE
+var archetype := 0
+var arms: Array[Node3D] = []
 
 func part(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
 	var item := MeshInstance3D.new()
@@ -48,6 +50,11 @@ func rebuild(p: Dictionary) -> void:
 		child.queue_free()
 	joints.clear()
 	knees.clear()
+	arms.clear()
+	archetype = int(p.get("archetype", 0))
+	if archetype != 0:
+		_build_alternate(p)
+		return
 	var primary: Color = p.primary
 	body_color = primary
 	surface_style = int(p.get("surface", 0))
@@ -160,6 +167,9 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(body_root):
 		return
 	clock += delta
+	if archetype != 0:
+		_animate_alternate()
+		return
 	var speed := 8.0 if motion == "Run" else 4.5
 	var moving := motion in ["Walk", "Run"]
 	var phase := clock * speed
@@ -220,3 +230,101 @@ func _add_element(p: Dictionary) -> void:
 		particles.lifetime = 1.5
 		particles.scale_amount_max = 2.0
 	body_root.add_child(particles)
+
+func _build_alternate(p: Dictionary) -> void:
+	var primary: Color = p.primary
+	var secondary: Color = p.secondary
+	var accent: Color = p.accent
+	body_color = primary
+	surface_style = int(p.surface)
+	var bulk: float = p.bulk
+	var leg: float = p.legs
+	var length: float = p.length
+	ground_height = 0.85 * leg if archetype == 1 else (0.48 if archetype == 2 else 1.0)
+	body_root = pivot(self, Vector3(0, ground_height, 0))
+	var w: float = 0.43 * bulk * [0.85, 1.0, 0.95, 1.25][int(p.body)]
+	if archetype == 1:
+		oval(body_root, Vector3.ZERO, Vector3(w, 0.48, 0.36 * length), primary)
+		oval(body_root, Vector3(0, -0.04, 0.27), Vector3(w * 0.75, 0.35, 0.14), secondary)
+		for side in [-1.0, 1.0]:
+			var hip := pivot(body_root, Vector3(side * w * 0.65, -0.22, 0))
+			joints.append(hip)
+			oval(hip, Vector3(0, -0.17 * leg, 0), Vector3(0.20, 0.25 * leg, 0.21), primary)
+			var knee := pivot(hip, Vector3(0, -0.32 * leg, 0))
+			knees.append(knee)
+			oval(knee, Vector3(0, -0.12 * leg, 0), Vector3(0.12, 0.18 * leg, 0.14), primary)
+			oval(knee, Vector3(0, -0.25 * leg, 0.12), Vector3(0.18, 0.12, 0.24), secondary)
+			var arm := pivot(body_root, Vector3(side * w, 0.20, 0.08))
+			arms.append(arm)
+			oval(arm, Vector3(side * 0.10, -0.16, 0.04), Vector3(0.12, 0.23, 0.12), primary)
+			oval(arm, Vector3(side * 0.13, -0.33, 0.09), Vector3(0.13, 0.12, 0.14), secondary)
+	elif archetype == 2:
+		oval(body_root, Vector3.ZERO, Vector3(w * 1.45, 0.48, 0.55 * length), primary)
+		oval(body_root, Vector3(0, -0.24, 0.22), Vector3(w, 0.20, 0.36), secondary)
+	else:
+		var taper := MeshFactory.sweep(Vector3(0, -0.65, -0.22), Vector3(0, -0.35, 0), Vector3(0, 0.05, 0), Vector3(0, 0.45, 0), Vector4(0.015, w * 0.85, w * 1.5, 0.08))
+		part(body_root, taper, Vector3.ZERO, Vector3(1, 1, length), primary)
+		for side in [-1.0, 1.0]:
+			var arm := pivot(body_root, Vector3(side * w * 0.8, 0, 0))
+			arms.append(arm)
+			oval(arm, Vector3(side * 0.17, -0.08, 0), Vector3(0.25, 0.13, 0.15), secondary)
+	head_joint = pivot(body_root, Vector3(0, 0.47 if archetype == 1 else 0.12, 0.14 if archetype == 1 else 0.32))
+	head_joint.scale = Vector3.ONE * float(p.head_size)
+	if archetype == 1:
+		oval(head_joint, Vector3(0, 0.12, 0), Vector3(0.38 + 0.035 * int(p.head), 0.35, 0.38), primary)
+		oval(head_joint, Vector3(0, -0.02, 0.31), Vector3(0.23, 0.15, 0.15 + 0.04 * int(p.snout)), secondary)
+	for side in [-1.0, 1.0]:
+		var eye := pivot(head_joint, Vector3(side * 0.19, 0.14, 0.29 if archetype == 1 else 0.17))
+		oval(eye, Vector3.ZERO, Vector3(0.12, 0.15 - 0.015 * int(p.eyes), 0.07), Color("fff8eb"))
+		oval(eye, Vector3(0, 0, 0.06), Vector3(0.078, 0.10, 0.035), p.eye_color)
+		oval(eye, Vector3(0, 0, 0.087), Vector3(0.04, 0.065, 0.018), Color("18202c"))
+		oval(eye, Vector3(-0.02, 0.035, 0.103), Vector3(0.018, 0.018, 0.009), Color.WHITE)
+		if archetype == 1 or int(p.ears) > 0:
+			var ear := oval(head_joint, Vector3(side * 0.28, 0.38, -0.04), Vector3(0.10, 0.14 + 0.06 * int(p.ears), 0.10), primary)
+			ear.rotation.z = -side * 0.45
+		if int(p.horns) > 0:
+			var horn := CylinderMesh.new()
+			horn.top_radius = 0.005
+			horn.bottom_radius = 0.09
+			horn.height = 0.16 + 0.08 * int(p.horns)
+			part(head_joint, horn, Vector3(side * 0.15, 0.48, 0), Vector3.ONE, accent)
+	oval(head_joint, Vector3(0, -0.07, 0.43 if archetype == 1 else 0.20), Vector3(0.10, 0.035 + 0.01 * int(p.mouth), 0.035), Color("392536"))
+	tail_joint = pivot(body_root, Vector3(0, -0.12, -0.30 * length))
+	if archetype == 1:
+		var tl := 0.45 + 0.22 * int(p.tail)
+		var tail := MeshFactory.sweep(Vector3.ZERO, Vector3(0, -0.10, -tl * 0.35), Vector3(0, -0.05, -tl * 0.75), Vector3(0, 0.12, -tl), Vector4(0.18, 0.14, 0.08, 0.005))
+		part(tail_joint, tail, Vector3.ZERO, Vector3.ONE, primary)
+	if int(p.feature) > 0:
+		for i in 3:
+			var gem := PrismMesh.new()
+			gem.size = Vector3(0.15, 0.25, 0.16)
+			part(body_root, gem, Vector3((i - 1) * 0.18, 0.30, -0.25), Vector3.ONE, accent)
+	_add_element(p)
+
+func _animate_alternate() -> void:
+	var moving := motion in ["Walk", "Run"]
+	var phase := clock * (8.0 if motion == "Run" else 4.5)
+	body_root.scale = Vector3.ONE
+	body_root.position.y = ground_height + sin(clock * 2.0) * 0.025
+	body_root.rotation.z = 0.0
+	head_joint.rotation.x = sin(clock * 2.0) * 0.035
+	if archetype == 1:
+		for i in joints.size():
+			var stride := sin(phase + i * PI)
+			joints[i].rotation.x = stride * 0.48 if moving else 0.0
+			knees[i].rotation.x = maxf(0.0, -stride) * 0.55 if moving else 0.0
+			arms[i].rotation.x = -stride * 0.35 if moving else 0.0
+		tail_joint.rotation.y = sin(clock * 3.0) * 0.25
+	elif archetype == 2:
+		var squash := sin(phase if moving else clock * 2.0) * (0.17 if moving else 0.045)
+		body_root.scale = Vector3(1.0 - squash * 0.5, 1.0 + squash, 1.0 - squash * 0.5)
+		body_root.position.y = ground_height * body_root.scale.y + (absf(sin(phase)) * 0.20 if moving else 0.0)
+	else:
+		body_root.position.y = ground_height + sin(clock * (4.0 if moving else 2.0)) * 0.12
+		body_root.rotation.z = sin(clock * 2.0) * 0.07
+		for i in arms.size():
+			arms[i].rotation.z = sin(clock * 3.0 + i * PI) * 0.25
+	if motion == "Jump":
+		body_root.position.y += absf(sin(clock * 3.0)) * 0.48
+	if motion == "Bite":
+		head_joint.rotation.x = sin(clock * 5.0) * 0.23
