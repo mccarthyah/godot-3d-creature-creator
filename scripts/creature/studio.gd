@@ -47,6 +47,7 @@ func _ready() -> void:
 	camera.fov = 38
 	_update_camera()
 	_build_ui()
+	creature.returned_to_idle.connect(func(): animations.select(0))
 	_refresh()
 
 func _update_camera() -> void:
@@ -71,6 +72,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _refresh() -> void:
 	creature.rebuild(design.values)
+	animations.select(0)
 	var kind := int(design.values.archetype)
 	if kind != last_kind:
 		last_kind = kind
@@ -161,7 +163,7 @@ func _build_ui() -> void:
 	for clip in ["Idle", "Walk", "Run", "Jump", "Bite"]:
 		animations.add_item(clip)
 	box.add_child(animations)
-	animations.item_selected.connect(func(index: int): creature.motion = animations.get_item_text(index))
+	animations.item_selected.connect(func(index: int): creature.play_motion(animations.get_item_text(index)))
 	_label(box, "Animation speed")
 	var playback := HSlider.new()
 	playback.min_value = 0.25

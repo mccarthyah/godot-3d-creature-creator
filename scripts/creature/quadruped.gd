@@ -5,7 +5,17 @@ var knees: Array[Node3D] = []
 var tail_joint: Node3D
 var head_joint: Node3D
 var body_root: Node3D
+signal returned_to_idle
+
+const CLIP_LENGTHS := {"Walk": TAU / 4.5 * 2.0, "Run": TAU / 8.0 * 3.0, "Jump": PI / 3.0, "Bite": TAU / 5.0, "Fly": 2.8, "Slither": TAU / 4.5 * 2.0, "Attack": PI / 5.0, "Damage": PI / 5.0, "Faint": 1.8}
 var motion := "Idle"
+var restart_requested := false
+var blink_clock := 0.0
+
+func play_motion(clip: String) -> void:
+	motion = clip
+	restart_requested = true
+
 var clock := 0.0
 var playback_speed := 1.0
 var eyes_nodes: Array[Node3D] = []
@@ -63,7 +73,10 @@ func rebuild(p: Dictionary) -> void:
 	ear_rest.clear()
 	pose_start.clear()
 	transition = 1.0
-	previous_motion = motion
+	previous_motion = "Idle"
+	motion = "Idle"
+	clock = 0.0
+	restart_requested = false
 	joints.clear()
 	knees.clear()
 	arms.clear()
@@ -182,10 +195,14 @@ func rebuild(p: Dictionary) -> void:
 			var horn := MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0.15, 0), Vector3(side * 0.09, 0.26, -0.08), Vector3(side * 0.14, 0.24 + 0.07 * int(p.horns), -0.15), Vector4(0.09, 0.08, 0.04, 0.005))
 			part(head_joint, horn, Vector3(side * 0.17, 0.42, 0.15), Vector3.ONE, accent)
 	tail_joint = pivot(body_root, Vector3(0, 0.10, -0.59 * length))
-	var tl := 0.65 + 0.19 * int(p.tail)
-	var tail_mesh := MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0.12, -0.30), Vector3(0, 0.48, -tl * 0.65), Vector3(0, 0.35 + 0.12 * int(p.tail), -tl), Vector4(0.17, 0.23, 0.18, 0.012))
+	var style := int(p.tail)
+	var tl: float = [0.38, 0.82, 1.28, 1.05][style]
+	var rise: float = [0.18, 0.32, 0.16, 0.68][style]
+	var radii: Vector4 = [Vector4(0.17, 0.18, 0.10, 0.008), Vector4(0.17, 0.18, 0.12, 0.008), Vector4(0.15, 0.12, 0.07, 0.005), Vector4(0.17, 0.30, 0.26, 0.008)][style]
+	var tail_mesh := MeshFactory.sweep(Vector3.ZERO, Vector3(0, rise * 0.2, -tl * 0.3), Vector3(0, rise * 0.8, -tl * 0.65), Vector3(0, rise, -tl), radii)
 	part(tail_joint, tail_mesh, Vector3.ZERO, Vector3.ONE, primary)
-	oval(tail_joint, Vector3(0, 0.35 + 0.12 * int(p.tail), -tl + 0.07), Vector3(0.11, 0.15, 0.14), secondary)
+	if style == 3:
+		oval(tail_joint, Vector3(0, rise * 0.86, -tl * 0.88), Vector3(0.13, 0.16, 0.17), secondary)
 
 	_add_element(p)
 
@@ -198,7 +215,13 @@ func _process(delta: float) -> void:
 	nodes.append_array(arms)
 	nodes.append_array(wings)
 	nodes.append_array(segments)
-	if motion != previous_motion:
+	nodes.append_array(eyes_nodes)
+	nodes.append_array(ears_nodes)
+	if not restart_requested and motion == previous_motion and motion not in ["Idle", "Walk"] and clock >= float(CLIP_LENGTHS.get(motion, 2.0)):
+		motion = "Idle"
+		returned_to_idle.emit()
+	if motion != previous_motion or restart_requested:
+		restart_requested = false
 		pose_start.clear()
 		for node in nodes:
 			pose_start[node] = node.transform
@@ -206,6 +229,9 @@ func _process(delta: float) -> void:
 		previous_motion = motion
 		clock = 0.0
 	var dt := delta * playback_speed
+	if motion not in ["Idle", "Walk"]:
+		dt = minf(dt, maxf(0.0, float(CLIP_LENGTHS.get(motion, 2.0)) - clock))
+	blink_clock += delta
 	# Reset channels that some clips do not animate.
 	body_root.position.z = 0.0
 	body_root.rotation = Vector3.ZERO
@@ -228,12 +254,12 @@ func _process(delta: float) -> void:
 			body_root.position.z = 0.0
 	if motion == "Faint":
 		body_root.position.z = 0.0
-	var blink := 1.0 - 0.94 * exp(-pow((fmod(clock + 1.2, 3.8) - 1.9) / 0.085, 2.0))
+	var blink := 1.0 - 0.94 * exp(-pow((fmod(blink_clock + 1.2, 3.8) - 1.9) / 0.085, 2.0))
 	for eye in eyes_nodes:
 		eye.scale = Vector3(eye_scale, eye_scale * (0.06 if motion == "Faint" and clock > 1.0 else blink), eye_scale)
 	for i in ears_nodes.size():
 		ears_nodes[i].rotation.z = ear_rest[i] + sin(clock * 3.0 + i * PI) * 0.055
-	transition = minf(1.0, transition + delta / 0.28)
+	transition = minf(1.0, transition + delta / (0.45 if motion == "Idle" else 0.18))
 	if transition < 1.0:
 		var weight := smoothstep(0.0, 1.0, transition)
 		for node in nodes:
