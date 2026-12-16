@@ -2,7 +2,7 @@ extends Node3D
 
 const ShellFur = preload("res://scripts/creature/fur/shell_fur.gd")
 const ScaleDisplacement = preload("res://scripts/creature/scale_displacement.gd")
-const SurfaceGeometry = preload("res://scripts/creature/surface_geometry.gd")
+const ChitinShell = preload("res://scripts/creature/chitin_shell.gd")
 
 var joints: Array[Node3D] = []
 var knees: Array[Node3D] = []
@@ -75,7 +75,7 @@ func part(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color: Color)
 		elif surface_style == 5:
 			ScaleDisplacement.apply(item)
 		elif surface_style == 7:
-			SurfaceGeometry.attach(item, surface_style, color)
+			ChitinShell.apply(item)
 	return item
 
 func oval(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
@@ -799,7 +799,7 @@ func _apply_surface(mat: StandardMaterial3D, style: int) -> void:
 	mat.albedo_texture = maps["albedo"]
 	mat.normal_enabled = true
 	mat.normal_texture = maps["normal"]
-	mat.normal_scale = 0.65
+	mat.normal_scale = float({4: 0.35, 5: 0.45, 6: 0.45, 7: 0.4, 8: 0.8, 9: 0.55, 10: 0.75, 11: 0.35}.get(style, 0.5))
 	mat.roughness = 1.0
 	mat.roughness_texture = maps["roughness"]
 	mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
