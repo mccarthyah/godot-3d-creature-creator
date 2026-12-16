@@ -47,7 +47,7 @@ func _ready() -> void:
 	camera.fov = 38
 	_update_camera()
 	_build_ui()
-	creature.returned_to_idle.connect(func(): animations.select(0))
+	creature.returned_to_base.connect(_select_motion_label)
 	_refresh()
 
 func _update_camera() -> void:
@@ -219,3 +219,9 @@ func _sync_controls() -> void:
 		elif control is ColorPickerButton:
 			control.color = design.values[key]
 	_refresh()
+
+func _select_motion_label(clip: String) -> void:
+	for index in animations.item_count:
+		if animations.get_item_text(index) == clip:
+			animations.select(index)
+			return

@@ -5,7 +5,9 @@ var knees: Array[Node3D] = []
 var tail_joint: Node3D
 var head_joint: Node3D
 var body_root: Node3D
-signal returned_to_idle
+signal returned_to_base(clip: String)
+var base_motion := "Idle"
+var returning_to_base := false
 
 const CLIP_LENGTHS := {"Walk": TAU / 4.5 * 2.0, "Run": TAU / 8.0 * 3.0, "Jump": PI / 3.0, "Bite": TAU / 5.0, "Fly": 2.8, "Slither": TAU / 4.5 * 2.0, "Attack": PI / 5.0, "Damage": PI / 5.0, "Faint": 1.8}
 var motion := "Idle"
@@ -13,6 +15,9 @@ var restart_requested := false
 var blink_clock := 0.0
 
 func play_motion(clip: String) -> void:
+	if clip in ["Idle", "Walk"]:
+		base_motion = clip
+	returning_to_base = false
 	motion = clip
 	restart_requested = true
 
@@ -74,6 +79,8 @@ func rebuild(p: Dictionary) -> void:
 	pose_start.clear()
 	transition = 1.0
 	previous_motion = "Idle"
+	base_motion = "Idle"
+	returning_to_base = false
 	motion = "Idle"
 	clock = 0.0
 	restart_requested = false
@@ -187,13 +194,8 @@ func rebuild(p: Dictionary) -> void:
 		ear.rotation.z = -side * (0.30 + 0.19 * int(p.ears))
 		ears_nodes.append(ear)
 		ear_rest.append(ear.rotation.z)
-		var eh := 0.18 + 0.065 * int(p.ears)
-		var ear_mesh := MeshFactory.sweep(Vector3.ZERO, Vector3(0, eh * 0.5, 0), Vector3(0, eh, 0), Vector3(0, eh * 1.65, 0.02), Vector4(0.10, 0.20, 0.12, 0.008 if int(p.ears) > 1 else 0.055), 0.55)
-		part(ear, ear_mesh, Vector3.ZERO, Vector3.ONE, primary)
-		oval(ear, Vector3(0, eh * 0.7, 0.065), Vector3(0.08, eh * 0.68, 0.035), secondary)
-		if int(p.horns) > 0:
-			var horn := MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0.15, 0), Vector3(side * 0.09, 0.26, -0.08), Vector3(side * 0.14, 0.24 + 0.07 * int(p.horns), -0.15), Vector4(0.09, 0.08, 0.04, 0.005))
-			part(head_joint, horn, Vector3(side * 0.17, 0.42, 0.15), Vector3.ONE, accent)
+		_build_ear(ear, int(p.ears), side, primary, secondary)
+		_build_horn(head_joint, int(p.horns), side, Vector3(side * 0.17, 0.42, 0.15), accent)
 	tail_joint = pivot(body_root, Vector3(0, 0.10, -0.59 * length))
 	var style := int(p.tail)
 	var tl: float = [0.38, 0.82, 1.28, 1.05][style]
@@ -218,8 +220,9 @@ func _process(delta: float) -> void:
 	nodes.append_array(eyes_nodes)
 	nodes.append_array(ears_nodes)
 	if not restart_requested and motion == previous_motion and motion not in ["Idle", "Walk"] and clock >= float(CLIP_LENGTHS.get(motion, 2.0)):
-		motion = "Idle"
-		returned_to_idle.emit()
+		motion = base_motion
+		returning_to_base = true
+		returned_to_base.emit(motion)
 	if motion != previous_motion or restart_requested:
 		restart_requested = false
 		pose_start.clear()
@@ -259,7 +262,7 @@ func _process(delta: float) -> void:
 		eye.scale = Vector3(eye_scale, eye_scale * (0.06 if motion == "Faint" and clock > 1.0 else blink), eye_scale)
 	for i in ears_nodes.size():
 		ears_nodes[i].rotation.z = ear_rest[i] + sin(clock * 3.0 + i * PI) * 0.055
-	transition = minf(1.0, transition + delta / (0.45 if motion == "Idle" else 0.18))
+	transition = minf(1.0, transition + delta / (0.45 if returning_to_base or motion == "Idle" else 0.18))
 	if transition < 1.0:
 		var weight := smoothstep(0.0, 1.0, transition)
 		for node in nodes:
@@ -373,6 +376,7 @@ func _build_alternate(p: Dictionary) -> void:
 	else:
 		var taper := MeshFactory.sweep(Vector3(0, -0.65, -0.22), Vector3(0, -0.35, 0), Vector3(0, 0.05, 0), Vector3(0, 0.45, 0), Vector4(0.015, w * 0.85, w * 1.5, 0.08))
 		part(body_root, taper, Vector3.ZERO, Vector3(1, 1, length), primary)
+		oval(body_root, Vector3(0, 0.24, 0), Vector3(w * 1.1, 0.32, 0.38 * length), primary)
 		for side in [-1.0, 1.0]:
 			var arm := pivot(body_root, Vector3(side * w * 0.8, 0, 0))
 			arms.append(arm)
@@ -395,12 +399,7 @@ func _build_alternate(p: Dictionary) -> void:
 			ear.rotation.z = -side * 0.45
 			ears_nodes.append(ear)
 			ear_rest.append(ear.rotation.z)
-		if int(p.horns) > 0:
-			var horn := CylinderMesh.new()
-			horn.top_radius = 0.005
-			horn.bottom_radius = 0.09
-			horn.height = 0.16 + 0.08 * int(p.horns)
-			part(head_joint, horn, Vector3(side * 0.15, 0.48, 0), Vector3.ONE, accent)
+		_build_horn(head_joint, int(p.horns), side, Vector3(side * 0.15, 0.48, 0), accent)
 	oval(head_joint, Vector3(0, -0.07, 0.43 if archetype == 1 else 0.20), Vector3(0.10, 0.035 + 0.01 * int(p.mouth), 0.035), Color("392536"))
 	tail_joint = pivot(body_root, Vector3(0, -0.12, -0.30 * length))
 	if archetype == 1:
@@ -430,7 +429,7 @@ func _animate_alternate() -> void:
 		tail_joint.rotation.y = sin(clock * 3.0) * 0.25
 	elif archetype == 2:
 		var squash := sin(phase if moving else clock * 2.0) * (0.17 if moving else 0.045)
-		body_root.scale = Vector3(1.0 - squash * 0.5, 1.0 + squash, 1.0 - squash * 0.5)
+		body_root.scale = Vector3(1.0 / sqrt(1.0 + squash), 1.0 + squash, 1.0 / sqrt(1.0 + squash))
 		body_root.position.y = ground_height * body_root.scale.y + (absf(sin(phase)) * 0.20 if moving else 0.0)
 	else:
 		body_root.position.y = ground_height + sin(clock * (4.0 if moving else 2.0)) * 0.12
@@ -513,12 +512,7 @@ func _build_new(p: Dictionary) -> void:
 		oval(eye, Vector3(0, 0, 0.06), Vector3(0.065, 0.085, 0.025), p.eye_color)
 		oval(eye, Vector3(0, 0, 0.08), Vector3(0.03, 0.05, 0.012), Color("18202c"))
 		oval(eye, Vector3(-0.018, 0.027, 0.09), Vector3(0.014, 0.014, 0.008), Color.WHITE)
-		if int(p.horns) > 0:
-			var horn := CylinderMesh.new()
-			horn.top_radius = 0.005
-			horn.bottom_radius = 0.075
-			horn.height = 0.14 + 0.07 * int(p.horns)
-			part(head_joint, horn, Vector3(side * 0.17, 0.32, -0.05), Vector3.ONE, accent)
+		_build_horn(head_joint, int(p.horns), side, Vector3(side * 0.17, 0.32, -0.05), accent)
 	tail_joint = pivot(body_root, Vector3(0, 0, -0.48 * length))
 	if archetype != 6:
 		var tl := 0.45 + 0.20 * int(p.tail)
@@ -549,3 +543,36 @@ func _head_shape(style: int) -> Vector3:
 		2: return Vector3(0.90, 1.0, 1.08)
 		3: return Vector3(0.95, 0.92, 1.18)
 	return Vector3.ONE
+
+func _build_horn(parent: Node3D, style: int, side: float, origin: Vector3, color: Color) -> void:
+	if style == 0:
+		return
+	var a := Vector3(0, 0.12, 0)
+	var b := Vector3(side * 0.05, 0.26, -0.03)
+	var c := Vector3(side * 0.08, 0.40, -0.06)
+	var radii := Vector4(0.09, 0.075, 0.04, 0.004)
+	if style == 2:
+		a = Vector3(side * 0.14, 0.10, 0)
+		b = Vector3(side * 0.26, 0.18, -0.06)
+		c = Vector3(side * 0.19, 0.32, -0.15)
+	elif style == 3:
+		a = Vector3(side * 0.08, 0.16, -0.05)
+		b = Vector3(side * 0.12, 0.35, -0.16)
+		c = Vector3(side * 0.23, 0.48, -0.24)
+	part(parent, MeshFactory.sweep(Vector3.ZERO, a, b, c, radii), origin, Vector3.ONE, color)
+	if style == 3:
+		part(parent, MeshFactory.sweep(a, a + Vector3(side * 0.10, 0.08, 0), a + Vector3(side * 0.17, 0.15, 0), a + Vector3(side * 0.20, 0.25, 0), Vector4(0.055, 0.045, 0.025, 0.004)), origin, Vector3.ONE, color)
+
+func _build_ear(parent: Node3D, style: int, side: float, primary: Color, secondary: Color) -> void:
+	match style:
+		0:
+			oval(parent, Vector3(0, 0.10, 0), Vector3(0.15, 0.17, 0.09), primary)
+			oval(parent, Vector3(0, 0.11, 0.07), Vector3(0.10, 0.11, 0.035), secondary)
+		1:
+			oval(parent, Vector3(0, 0.22, 0), Vector3(0.12, 0.30, 0.08), primary)
+			oval(parent, Vector3(0, 0.24, 0.065), Vector3(0.075, 0.23, 0.025), secondary)
+		2:
+			part(parent, MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0.12, 0), Vector3(side * 0.04, 0.26, 0), Vector3(side * 0.07, 0.43, 0), Vector4(0.10, 0.17, 0.09, 0.004), 0.55), Vector3.ZERO, Vector3.ONE, primary)
+			oval(parent, Vector3(0, 0.16, 0.06), Vector3(0.075, 0.13, 0.025), secondary)
+		3:
+			part(parent, MeshFactory.sweep(Vector3.ZERO, Vector3(side * 0.12, 0.15, 0), Vector3(side * 0.25, 0.08, 0), Vector3(side * 0.32, -0.15, 0), Vector4(0.10, 0.16, 0.12, 0.035), 0.65), Vector3.ZERO, Vector3.ONE, primary)
