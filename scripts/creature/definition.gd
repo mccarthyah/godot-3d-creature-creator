@@ -1,6 +1,8 @@
 extends RefCounted
 
 const OPTIONS := {
+ "element": ["Neutral", "Fire", "Water", "Nature", "Electric", "Ice", "Earth", "Shadow", "Light", "Crystal", "Poison"],
+ "surface": ["Matte", "Glossy", "Metallic", "Luminous"],
  "body": ["Slender", "Balanced", "Compact", "Heavy"],
  "head": ["Round", "Broad", "Fox", "Wolf"],
  "ears": ["Round", "Cat", "Pointed", "Long"],
@@ -14,7 +16,7 @@ const OPTIONS := {
  "paws": ["Classic", "Round", "Clawed", "Hooves"]
 }
 
-var values: Dictionary = {"snout": 0, "mouth": 0, "markings": 0, "paws": 0, "feature": 0, "body": 0, "head": 0, "ears": 0, "tail": 0, "horns": 0, "eyes": 0, "length": 1.0, "bulk": 1.0, "head_size": 1.0, "legs": 1.0, "primary": Color("d77b43"), "secondary": Color("ffe0a5"), "accent": Color("713d58"), "eye_color": Color("58d9c4")}
+var values: Dictionary = {"element": 0, "surface": 0,"snout": 0, "mouth": 0, "markings": 0, "paws": 0, "feature": 0, "body": 0, "head": 0, "ears": 0, "tail": 0, "horns": 0, "eyes": 0, "length": 1.0, "bulk": 1.0, "head_size": 1.0, "legs": 1.0, "primary": Color("d77b43"), "secondary": Color("ffe0a5"), "accent": Color("713d58"), "eye_color": Color("58d9c4")}
 
 func randomize_design(seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -41,6 +43,22 @@ func apply_preset(index: int) -> void:
 	var keys := ["body", "head", "ears", "tail", "horns", "eyes", "length", "bulk", "head_size", "legs", "primary", "secondary", "accent", "feature"]
 	for i in keys.size():
 		values[keys[i]] = Color(row[i]) if i in [10, 11, 12] else row[i]
+
+func apply_element(index: int) -> void:
+	var palettes := [
+		["d77b43", "ffe0a5", "713d58"], ["b83c25", "ffd17b", "ff6924"],
+		["287fb5", "a9e7f4", "40d8ff"], ["43854b", "d1e9a2", "80c94c"],
+		["d9a82d", "fff1a3", "fff044"], ["78b9da", "e5faff", "8cecff"],
+		["82634b", "d8b78a", "a88761"], ["382d59", "9982ba", "b64fff"],
+		["e4cf9c", "fff9e9", "ffdf70"], ["6559b0", "d7caff", "b78aff"],
+		["57733b", "c8d87d", "b5ef39"]]
+	values.element = clampi(index, 0, palettes.size() - 1)
+	var row: Array = palettes[values.element]
+	values.primary = Color(row[0])
+	values.secondary = Color(row[1])
+	values.accent = Color(row[2])
+	values.feature = [0, 5, 0, 3, 1, 4, 2, 0, 0, 4, 1][values.element]
+	values.surface = [0, 0, 1, 0, 3, 1, 0, 0, 3, 1, 1][values.element]
 
 func save_design() -> Error:
 	var data := values.duplicate()

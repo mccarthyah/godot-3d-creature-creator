@@ -99,8 +99,12 @@ func _build_ui() -> void:
 		box.add_child(option)
 		controls[key] = option
 		option.item_selected.connect(func(index: int):
-			design.values[key] = index
-			_refresh())
+			if key == "element":
+				design.apply_element(index)
+				_sync_controls()
+			else:
+				design.values[key] = index
+				_refresh())
 	for key in ["length", "bulk", "head_size", "legs"]:
 		_label(box, key.capitalize())
 		var slider := HSlider.new()

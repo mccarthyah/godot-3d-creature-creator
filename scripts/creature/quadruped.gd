@@ -8,6 +8,8 @@ var body_root: Node3D
 var motion := "Idle"
 var clock := 0.0
 var ground_height := 0.0
+var surface_style := 0
+var body_color := Color.WHITE
 
 func part(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
 	var item := MeshInstance3D.new()
@@ -15,6 +17,16 @@ func part(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color: Color)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.roughness = 0.67
+	if color == body_color:
+		match surface_style:
+			1: mat.roughness = 0.22
+			2:
+				mat.metallic = 0.75
+				mat.roughness = 0.32
+			3:
+				mat.emission_enabled = true
+				mat.emission = color
+				mat.emission_energy_multiplier = 0.35
 	item.material_override = mat
 	parent.add_child(item)
 	item.position = pos
@@ -37,6 +49,8 @@ func rebuild(p: Dictionary) -> void:
 	joints.clear()
 	knees.clear()
 	var primary: Color = p.primary
+	body_color = primary
+	surface_style = int(p.get("surface", 0))
 	var secondary: Color = p.secondary
 	var accent: Color = p.accent
 	var length: float = p.length
@@ -140,6 +154,8 @@ func rebuild(p: Dictionary) -> void:
 	part(tail_joint, tail_mesh, Vector3.ZERO, Vector3.ONE, primary)
 	oval(tail_joint, Vector3(0, 0.35 + 0.12 * int(p.tail), -tl + 0.07), Vector3(0.11, 0.15, 0.14), secondary)
 
+	_add_element(p)
+
 func _process(delta: float) -> void:
 	if not is_instance_valid(body_root):
 		return
@@ -159,3 +175,48 @@ func _process(delta: float) -> void:
 		body_root.position.y += absf(sin(clock * 3.0)) * 0.48
 	if motion == "Bite":
 		head_joint.rotation.x = sin(clock * 5.0) * 0.23
+
+func _add_element(p: Dictionary) -> void:
+	var element := int(p.get("element", 0))
+	if element == 0:
+		return
+	var tint: Color = p.accent
+	# CPU particles work without a compute shader in compatibility rendering.
+	var particles := CPUParticles3D.new()
+	particles.amount = 18
+	particles.lifetime = 0.85
+	particles.position = Vector3(0, 0.40, -0.18)
+	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	particles.emission_sphere_radius = 0.28
+	particles.direction = Vector3.UP
+	particles.spread = 35.0
+	particles.gravity = Vector3(0, 0.15, 0)
+	particles.initial_velocity_min = 0.15
+	particles.initial_velocity_max = 0.55
+	particles.scale_amount_min = 0.45
+	particles.scale_amount_max = 1.1
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.035
+	mesh.height = 0.07
+	mesh.radial_segments = 8
+	mesh.rings = 4
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.emission_enabled = true
+	material.emission = tint
+	material.emission_energy_multiplier = 1.2
+	mesh.material = material
+	particles.mesh = mesh
+	if element in [2, 5]:
+		particles.gravity = Vector3(0, -0.35, 0)
+		particles.spread = 75.0
+	elif element == 4:
+		particles.lifetime = 0.25
+		particles.initial_velocity_max = 1.4
+	elif element in [3, 6]:
+		particles.amount = 8
+		particles.gravity = Vector3(0, -0.6, 0)
+	elif element in [7, 10]:
+		particles.lifetime = 1.5
+		particles.scale_amount_max = 2.0
+	body_root.add_child(particles)
