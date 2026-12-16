@@ -1,0 +1,179 @@
+extends Node3D
+
+const Definition = preload("res://scripts/creature/definition.gd")
+const Quadruped = preload("res://scripts/creature/quadruped.gd")
+var design := Definition.new()
+var creature := Quadruped.new()
+var camera := Camera3D.new()
+var controls: Dictionary = {}
+var yaw := 0.65
+var pitch := 0.22
+var distance := 5.8
+var dragging := false
+var seed_box: SpinBox
+
+func _ready() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("202d42")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("e4eaff")
+	env.ambient_light_energy = 0.65
+	var world := WorldEnvironment.new()
+	world.environment = env
+	add_child(world)
+	for angles in [Vector3(-45, -35, 0), Vector3(-30, 145, 0)]:
+		var light := DirectionalLight3D.new()
+		light.rotation_degrees = angles
+		light.light_energy = 1.1
+		add_child(light)
+	var stage := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 1.65
+	disc.bottom_radius = 1.65
+	disc.height = 0.12
+	stage.mesh = disc
+	stage.position.y = -0.065
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("52667f")
+	stage.material_override = mat
+	add_child(stage)
+	add_child(creature)
+	add_child(camera)
+	camera.current = true
+	camera.fov = 38
+	_update_camera()
+	_build_ui()
+	_refresh()
+
+func _update_camera() -> void:
+	var target := Vector3(0, 0.85, 0)
+	camera.position = target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * distance
+	camera.look_at(target)
+	camera.h_offset = -0.65
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			dragging = event.pressed
+		if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			distance = maxf(3.2, distance - 0.35)
+		if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			distance = minf(10.0, distance + 0.35)
+		_update_camera()
+	if event is InputEventMouseMotion and dragging and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		yaw -= event.relative.x * 0.008
+		pitch = clampf(pitch + event.relative.y * 0.008, -0.1, 1.2)
+		_update_camera()
+
+func _refresh() -> void:
+	creature.rebuild(design.values)
+
+func _label(box: VBoxContainer, title: String) -> void:
+	var label := Label.new()
+	label.text = title
+	box.add_child(label)
+
+func _build_ui() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var panel := PanelContainer.new()
+	layer.add_child(panel)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	panel.offset_left = 12
+	panel.offset_top = 12
+	panel.offset_bottom = -12
+	panel.offset_right = 320
+	var scroll := ScrollContainer.new()
+	panel.add_child(scroll)
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(box)
+	_label(box, "CREATURE STUDIO / QUADRUPED")
+	_label(box, "Drag viewport to orbit • wheel to zoom")
+	for key in ["body", "head", "ears", "tail", "horns", "eyes", "feature"]:
+		_label(box, key.capitalize())
+		var option := OptionButton.new()
+		for i in 4:
+			var names := ["None", "Spines", "Armour", "Leaf crest"] if key == "feature" else ["Style 1", "Style 2", "Style 3", "Style 4"]
+			option.add_item("None" if key == "horns" and i == 0 else names[i])
+		box.add_child(option)
+		controls[key] = option
+		option.item_selected.connect(func(index: int):
+			design.values[key] = index
+			_refresh())
+	for key in ["length", "bulk", "head_size", "legs"]:
+		_label(box, key.capitalize())
+		var slider := HSlider.new()
+		slider.min_value = 0.7
+		slider.max_value = 1.35
+		slider.step = 0.025
+		slider.value = design.values[key]
+		box.add_child(slider)
+		controls[key] = slider
+		slider.value_changed.connect(func(value: float):
+			design.values[key] = value
+			_refresh())
+	for key in ["primary", "secondary", "accent", "eye_color"]:
+		_label(box, key.capitalize())
+		var picker := ColorPickerButton.new()
+		picker.color = design.values[key]
+		picker.custom_minimum_size.y = 30
+		box.add_child(picker)
+		controls[key] = picker
+		picker.color_changed.connect(func(value: Color):
+			design.values[key] = value
+			_refresh())
+	_label(box, "Animation preview")
+	var animations := OptionButton.new()
+	for clip in ["Idle", "Walk", "Run", "Jump", "Bite"]:
+		animations.add_item(clip)
+	box.add_child(animations)
+	animations.item_selected.connect(func(index: int): creature.motion = animations.get_item_text(index))
+	_label(box, "Random seed")
+	seed_box = SpinBox.new()
+	seed_box.max_value = 2147483647
+	seed_box.value = 12345
+	box.add_child(seed_box)
+	var random_button := Button.new()
+	random_button.text = "Generate from seed"
+	box.add_child(random_button)
+	random_button.pressed.connect(func():
+		design.randomize_design(int(seed_box.value))
+		_sync_controls())
+	_label(box, "Creature presets")
+	var presets := OptionButton.new()
+	for title in ["Ember fox", "Storm wolf", "Moon cat", "Stone bear", "Forest reptile"]:
+		presets.add_item(title)
+	box.add_child(presets)
+	var apply := Button.new()
+	apply.text = "Apply preset"
+	box.add_child(apply)
+	apply.pressed.connect(func():
+		design.apply_preset(presets.selected)
+		_sync_controls())
+	var status := Label.new()
+	var save := Button.new()
+	save.text = "Save creature"
+	box.add_child(save)
+	save.pressed.connect(func(): status.text = "Save: " + error_string(design.save_design()))
+	var load_button := Button.new()
+	load_button.text = "Load creature"
+	box.add_child(load_button)
+	load_button.pressed.connect(func():
+		var result := design.load_design()
+		status.text = "Load: " + error_string(result)
+		if result == OK:
+			_sync_controls())
+	box.add_child(status)
+
+func _sync_controls() -> void:
+	for key in controls:
+		var control: Control = controls[key]
+		if control is OptionButton:
+			control.select(int(design.values[key]))
+		elif control is HSlider:
+			control.set_value_no_signal(float(design.values[key]))
+		elif control is ColorPickerButton:
+			control.color = design.values[key]
+	_refresh()

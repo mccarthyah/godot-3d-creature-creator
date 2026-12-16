@@ -1,0 +1,59 @@
+extends RefCounted
+
+var values: Dictionary = {"feature": 0, "body": 0, "head": 0, "ears": 0, "tail": 0, "horns": 0, "eyes": 0, "length": 1.0, "bulk": 1.0, "head_size": 1.0, "legs": 1.0, "primary": Color("d77b43"), "secondary": Color("ffe0a5"), "accent": Color("713d58"), "eye_color": Color("58d9c4")}
+
+func randomize_design(seed_value: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	for key in ["body", "head", "ears", "tail", "horns", "eyes", "feature"]:
+		values[key] = rng.randi_range(0, 3)
+	for key in ["length", "bulk", "head_size", "legs"]:
+		values[key] = rng.randf_range(0.8, 1.25)
+	var hue := rng.randf()
+	values.primary = Color.from_hsv(hue, 0.65, 0.85)
+	values.secondary = Color.from_hsv(hue, 0.25, 0.98)
+	values.accent = Color.from_hsv(fposmod(hue + 0.12, 1.0), 0.65, 0.48)
+
+func apply_preset(index: int) -> void:
+	var presets := [
+		[0, 2, 3, 3, 0, 0, 1.1, 0.85, 1.1, 1.0, "dc773b", "fff0c9", "693a39", 0],
+		[1, 3, 2, 1, 0, 2, 1.2, 1.0, 0.9, 1.2, "65798e", "c9d8e0", "34465c", 0],
+		[2, 0, 1, 2, 0, 0, 0.9, 0.8, 1.2, 0.85, "8f72ba", "e8d4ff", "52386d", 0],
+		[3, 1, 0, 0, 0, 1, 0.9, 1.35, 1.0, 0.75, "93664a", "e0bc8d", "513b32", 2],
+		[1, 3, 0, 3, 2, 3, 1.25, 1.0, 0.85, 0.8, "478e72", "b8d69a", "305c59", 1]]
+	var row: Array = presets[index]
+	var keys := ["body", "head", "ears", "tail", "horns", "eyes", "length", "bulk", "head_size", "legs", "primary", "secondary", "accent", "feature"]
+	for i in keys.size():
+		values[keys[i]] = Color(row[i]) if i in [10, 11, 12] else row[i]
+
+func save_design() -> Error:
+	var data := values.duplicate()
+	for key in ["primary", "secondary", "accent", "eye_color"]:
+		data[key] = values[key].to_html()
+	var file := FileAccess.open("user://creature_design.json", FileAccess.WRITE)
+	if file == null:
+		return FileAccess.get_open_error()
+	file.store_string(JSON.stringify(data))
+	return OK
+
+func load_design() -> Error:
+	if not FileAccess.file_exists("user://creature_design.json"):
+		return ERR_FILE_NOT_FOUND
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://creature_design.json"))
+	if not parsed is Dictionary:
+		return ERR_INVALID_DATA
+	var next := values.duplicate()
+	for key in values:
+		if not parsed.has(key):
+			continue
+		var value: Variant = parsed[key]
+		if values[key] is Color:
+			if not value is String or not Color.html_is_valid(value):
+				return ERR_INVALID_DATA
+			next[key] = Color.html(value)
+		elif value is float or value is int:
+			next[key] = clampi(int(value), 0, 3) if values[key] is int else clampf(float(value), 0.7, 1.35)
+		else:
+			return ERR_INVALID_DATA
+	values = next
+	return OK

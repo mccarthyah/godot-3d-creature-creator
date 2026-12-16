@@ -1,0 +1,118 @@
+extends Node3D
+
+var joints: Array[Node3D] = []
+var knees: Array[Node3D] = []
+var tail_joint: Node3D
+var head_joint: Node3D
+var body_root: Node3D
+var motion := "Idle"
+var clock := 0.0
+var ground_height := 0.0
+
+func part(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+	var item := MeshInstance3D.new()
+	item.mesh = mesh
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 0.67
+	item.material_override = mat
+	parent.add_child(item)
+	item.position = pos
+	item.scale = size
+	return item
+
+func oval(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+	return part(parent, MeshFactory.sphere(1.0), pos, size, color)
+
+func pivot(parent: Node3D, pos: Vector3) -> Node3D:
+	var node := Node3D.new()
+	parent.add_child(node)
+	node.position = pos
+	return node
+
+func rebuild(p: Dictionary) -> void:
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+	joints.clear()
+	knees.clear()
+	var primary: Color = p.primary
+	var secondary: Color = p.secondary
+	var accent: Color = p.accent
+	var length: float = p.length
+	var bulk: float = p.bulk
+	var leg: float = p.legs
+	var hs: float = p.head_size
+	var width := 0.38 * bulk
+	var torso_y := 0.55 * leg + 0.27
+	ground_height = torso_y
+	body_root = pivot(self, Vector3(0, torso_y, 0))
+	var body_shape := int(p.body)
+	var shape_width: float = [0.85, 1.0, 0.9, 1.25][body_shape]
+	var w := width * shape_width
+	var torso := MeshFactory.sweep(Vector3(0, 0, -0.73 * length), Vector3(0, 0.03, -0.35 * length), Vector3(0, 0.08, 0.42 * length), Vector3(0, 0.18, 0.72 * length), Vector4(0.035, w * 1.65, w * 1.55, 0.08), 1.0, 28)
+	part(body_root, torso, Vector3.ZERO, Vector3(1, 1.1, 1), primary)
+	oval(body_root, Vector3(0, -0.20, 0.08), Vector3(w * 0.78, 0.18, 0.46 * length), secondary)
+	for i in 3:
+		var feature := int(p.feature)
+		var pos := Vector3(0, 0.33, 0.30 - i * 0.28)
+		if feature == 1 or feature == 3:
+			var spike := MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0.10, 0), Vector3(0, 0.22, -0.06), Vector3(0, 0.32, -0.13), Vector4(0.12, 0.10, 0.06, 0.005))
+			part(body_root, spike, pos, Vector3(1, 1, 0.65), accent if feature == 1 else secondary)
+		elif feature == 2:
+			oval(body_root, pos, Vector3(w * 0.85, 0.15, 0.20), accent)
+	for z in [-1.0, 1.0]:
+		for x in [-1.0, 1.0]:
+			var joint := pivot(body_root, Vector3(x * width * 0.72, -0.13, z * 0.43 * length))
+			joints.append(joint)
+			oval(joint, Vector3(0, -0.14 * leg, 0), Vector3(0.18 * bulk, 0.28 * leg, 0.21), primary)
+			var knee := pivot(joint, Vector3(0, -0.29 * leg, 0))
+			knees.append(knee)
+			oval(knee, Vector3(0, -0.10 * leg, 0.015), Vector3(0.13 * bulk, 0.19 * leg, 0.14), primary)
+			oval(knee, Vector3(0, -0.26 * leg, 0.07), Vector3(0.17 * bulk, 0.14, 0.23), secondary)
+	head_joint = pivot(body_root, Vector3(0, 0.36, 0.59 * length))
+	head_joint.scale = Vector3.ONE * hs
+	oval(head_joint, Vector3(0, 0.13, 0.12), Vector3(0.40 + 0.035 * int(p.head), 0.38, 0.38), primary)
+	oval(head_joint, Vector3(0, -0.015, 0.40), Vector3(0.27, 0.20, 0.23 + 0.045 * int(p.head)), secondary)
+	oval(head_joint, Vector3(0, 0.045, 0.62 + 0.035 * int(p.head)), Vector3(0.105, 0.065, 0.055), accent)
+	for side in [-1.0, 1.0]:
+		var eye := pivot(head_joint, Vector3(side * 0.255, 0.20, 0.39))
+		eye.rotation.y = side * 0.45
+		oval(eye, Vector3.ZERO, Vector3(0.12, 0.145 - 0.015 * int(p.eyes), 0.065), Color("fff8eb"))
+		oval(eye, Vector3(0, 0, 0.052), Vector3(0.079, 0.103, 0.035), p.eye_color)
+		oval(eye, Vector3(0, 0, 0.079), Vector3(0.039, 0.075, 0.018), Color("18202c"))
+		oval(eye, Vector3(-0.02, 0.038, 0.094), Vector3(0.022, 0.022, 0.009), Color.WHITE)
+		var ear := pivot(head_joint, Vector3(side * 0.29, 0.39, 0.04))
+		ear.rotation.z = -side * (0.30 + 0.19 * int(p.ears))
+		var eh := 0.18 + 0.065 * int(p.ears)
+		var ear_mesh := MeshFactory.sweep(Vector3.ZERO, Vector3(0, eh * 0.5, 0), Vector3(0, eh, 0), Vector3(0, eh * 1.65, 0.02), Vector4(0.10, 0.20, 0.12, 0.008 if int(p.ears) > 1 else 0.055), 0.55)
+		part(ear, ear_mesh, Vector3.ZERO, Vector3.ONE, primary)
+		oval(ear, Vector3(0, eh * 0.7, 0.065), Vector3(0.08, eh * 0.68, 0.035), secondary)
+		if int(p.horns) > 0:
+			var horn := MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0.15, 0), Vector3(side * 0.09, 0.26, -0.08), Vector3(side * 0.14, 0.24 + 0.07 * int(p.horns), -0.15), Vector4(0.09, 0.08, 0.04, 0.005))
+			part(head_joint, horn, Vector3(side * 0.17, 0.42, 0.15), Vector3.ONE, accent)
+	tail_joint = pivot(body_root, Vector3(0, 0.10, -0.59 * length))
+	var tl := 0.65 + 0.19 * int(p.tail)
+	var tail_mesh := MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0.12, -0.30), Vector3(0, 0.48, -tl * 0.65), Vector3(0, 0.35 + 0.12 * int(p.tail), -tl), Vector4(0.17, 0.23, 0.18, 0.012))
+	part(tail_joint, tail_mesh, Vector3.ZERO, Vector3.ONE, primary)
+	oval(tail_joint, Vector3(0, 0.35 + 0.12 * int(p.tail), -tl + 0.07), Vector3(0.11, 0.15, 0.14), secondary)
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(body_root):
+		return
+	clock += delta
+	var speed := 8.0 if motion == "Run" else 4.5
+	var moving := motion in ["Walk", "Run"]
+	var phase := clock * speed
+	body_root.position.y = ground_height + (absf(sin(phase)) * 0.055 if moving else sin(clock * 2.0) * 0.018)
+	for i in joints.size():
+		joints[i].rotation.x = sin(phase + (PI if i in [1, 2] else 0.0)) * (0.48 if motion == "Run" else 0.28) if moving else 0.0
+	for i in knees.size():
+		var stride := sin(phase + (PI if i in [1, 2] else 0.0))
+		knees[i].rotation.x = maxf(0.0, -stride) * (0.65 if motion == "Run" else 0.35) if moving else 0.0
+	head_joint.rotation.x = sin(clock * 2.0) * 0.035
+	tail_joint.rotation.y = sin(clock * 3.0) * 0.22
+	if motion == "Jump":
+		body_root.position.y += absf(sin(clock * 3.0)) * 0.48
+	if motion == "Bite":
+		head_joint.rotation.x = sin(clock * 5.0) * 0.23
