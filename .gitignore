@@ -1,6 +1,8 @@
 # Godot 4+ specific ignores
 .godot/
 .nomedia
+build/
+google_drive/
 
 # Godot-specific ignores
 .import/
