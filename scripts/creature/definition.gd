@@ -20,6 +20,8 @@ const OPTIONS := {
 
 var values: Dictionary = {"wing_span": 1.0, "wing_chord": 1.0, "eye_size": 1.0, "wings": 0, "archetype": 0,"element": 0, "surface": 0,"snout": 0, "mouth": 0, "markings": 0, "paws": 0, "feature": 0, "body": 0, "head": 0, "ears": 0, "tail": 0, "horns": 0, "eyes": 0, "length": 1.0, "bulk": 1.0, "head_size": 1.0, "legs": 1.0, "primary": Color("d77b43"), "secondary": Color("ffe0a5"), "accent": Color("713d58"), "eye_color": Color("58d9c4")}
 
+var defaults: Dictionary = values.duplicate()
+
 func randomize_design(seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
@@ -31,6 +33,7 @@ func randomize_design(seed_value: int) -> void:
 	values.primary = Color.from_hsv(hue, 0.65, 0.85)
 	values.secondary = Color.from_hsv(hue, 0.25, 0.98)
 	values.accent = Color.from_hsv(fposmod(hue + 0.12, 1.0), 0.65, 0.48)
+	values.eye_color = Color.from_hsv(fposmod(hue + 0.5, 1.0), 0.55, 0.95)
 
 func apply_preset(index: int) -> void:
 	if index >= 5:
@@ -90,7 +93,7 @@ func load_design(path: String = "user://creature_design.json") -> Error:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not parsed is Dictionary:
 		return ERR_INVALID_DATA
-	var next := values.duplicate()
+	var next := defaults.duplicate()
 	for key in ["wing_span", "wing_chord", "eye_size"]:
 		next[key] = 1.0
 	next.archetype = 0

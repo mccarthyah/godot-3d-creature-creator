@@ -19,6 +19,14 @@ var region_picker: OptionButton
 var library_picker: OptionButton
 var library_name: LineEdit
 var library_status: Label
+var exporter := preload("res://scripts/creature/asset_export.gd").new()
+var export_status: Label
+var export_button: Button
+var export_pixels: OptionButton
+var export_fps: OptionButton
+var export_directions: OptionButton
+var export_scope: OptionButton
+var export_pitch: SpinBox
 
 func _ready() -> void:
 	var env := Environment.new()
@@ -76,8 +84,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_update_camera()
 
 func _refresh() -> void:
+	var old_base: String = creature.base_motion
 	creature.rebuild(design.values)
-	animations.select(0)
 	var kind := int(design.values.archetype)
 	if kind != last_kind:
 		last_kind = kind
@@ -92,6 +100,11 @@ func _refresh() -> void:
 			animations.add_item(clip)
 		animations.select(0)
 		creature.motion = "Idle"
+	if kind != 6 and old_base == "Walk":
+		creature.play_motion("Walk")
+		_select_motion_label("Walk")
+	else:
+		_select_motion_label("Idle")
 	for key in ["legs", "paws", "tail", "head", "snout", "markings", "wings", "ears", "mouth", "feature", "eyes", "body", "wing_span", "wing_chord"]:
 		if controls.has(key):
 			var visible_for_kind: bool = kind == 0 or (kind == 1 and key not in ["paws", "markings"])
@@ -233,6 +246,7 @@ func _build_ui() -> void:
 			_sync_controls())
 	box.add_child(status)
 	_build_library(box)
+	_build_export(box)
 
 func _sync_controls() -> void:
 	for key in controls:
@@ -298,3 +312,84 @@ func _refresh_library() -> void:
 		library_picker.add_item(title)
 	if library_picker.item_count > 0:
 		library_picker.select(0)
+
+func _export_choice(box: VBoxContainer, title: String, items: Array[String], selected: int) -> OptionButton:
+	_label(box, title)
+	var picker := OptionButton.new()
+	for item in items:
+		picker.add_item(item)
+	picker.select(selected)
+	box.add_child(picker)
+	return picker
+
+func _build_export(box: VBoxContainer) -> void:
+	_label(box, "GAME ASSET EXPORT")
+	add_child(exporter)
+	export_pixels = _export_choice(box, "Frame pixels", ["32", "64", "128", "256", "512"], 2)
+	export_fps = _export_choice(box, "Frames per second", ["8", "12", "16", "24"], 1)
+	export_directions = _export_choice(box, "Directions", ["1", "4", "8"], 2)
+	export_scope = _export_choice(box, "Animations", ["All available", "Selected animation", "Idle animation"], 0)
+	_label(box, "Camera elevation")
+	export_pitch = SpinBox.new()
+	export_pitch.min_value = 0
+	export_pitch.max_value = 75
+	export_pitch.value = 20
+	box.add_child(export_pitch)
+	export_button = Button.new()
+	export_button.text = "Export transparent sprites (ZIP)"
+	box.add_child(export_button)
+	export_button.pressed.connect(_choose_export_path)
+	var cancel := Button.new()
+	cancel.text = "Cancel sprite export"
+	box.add_child(cancel)
+	cancel.pressed.connect(func(): exporter.cancelled = true)
+	var model_button := Button.new()
+	model_button.text = "Export static 3D model (GLB)"
+	box.add_child(model_button)
+	model_button.pressed.connect(_choose_model_path)
+	export_status = _label(box, "")
+	export_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	exporter.progress.connect(func(message: String): export_status.text = message)
+
+func _choose_export_path() -> void:
+	var dialog := FileDialog.new()
+	dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE
+	dialog.access = FileDialog.ACCESS_FILESYSTEM
+	dialog.add_filter("*.zip", "Creature sprite archive")
+	dialog.current_file = "creature_sprites.zip"
+	add_child(dialog)
+	dialog.file_selected.connect(func(path: String):
+		dialog.queue_free()
+		_run_export(path))
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered_ratio(0.7)
+
+func _run_export(path: String) -> void:
+	if export_button.disabled:
+		return
+	var clips: Array[String] = []
+	if export_scope.selected == 0:
+		for i in animations.item_count:
+			clips.append(animations.get_item_text(i))
+	elif export_scope.selected == 1:
+		clips.append(animations.get_item_text(animations.selected))
+	else:
+		clips.append("Idle")
+	export_button.disabled = true
+	export_status.text = "Preparing framing..."
+	var result: Error = await exporter.bake(design.values.duplicate(), clips, int(export_pixels.get_item_text(export_pixels.selected)), int(export_fps.get_item_text(export_fps.selected)), int(export_directions.get_item_text(export_directions.selected)), export_pitch.value, path)
+	export_status.text = "Export: " + error_string(result)
+	export_button.disabled = false
+
+func _choose_model_path() -> void:
+	var dialog := FileDialog.new()
+	dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE
+	dialog.access = FileDialog.ACCESS_FILESYSTEM
+	dialog.add_filter("*.glb", "Static 3D model")
+	dialog.current_file = "creature.glb"
+	add_child(dialog)
+	dialog.file_selected.connect(func(path: String):
+		dialog.queue_free()
+		export_status.text = "Model: " + error_string(exporter.export_model(design.values.duplicate(), path)))
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered_ratio(0.7)

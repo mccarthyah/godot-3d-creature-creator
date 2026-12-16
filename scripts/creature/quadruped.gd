@@ -15,6 +15,7 @@ const CLIP_LENGTHS := {"Walk": TAU / 4.5 * 2.0, "Run": TAU / 8.0 * 3.0, "Jump": 
 var motion := "Idle"
 var restart_requested := false
 var blink_clock := 0.0
+var export_sampling := false
 
 func play_motion(clip: String) -> void:
 	if clip in ["Idle", "Walk"]:
@@ -222,7 +223,7 @@ func _process(delta: float) -> void:
 	nodes.append_array(brows)
 	if is_instance_valid(jaw_joint):
 		nodes.append(jaw_joint)
-	if not restart_requested and motion == previous_motion and motion not in ["Idle", "Walk"] and clock >= float(CLIP_LENGTHS.get(motion, 2.0)):
+	if not export_sampling and not restart_requested and motion == previous_motion and motion not in ["Idle", "Walk"] and clock >= float(CLIP_LENGTHS.get(motion, 2.0)):
 		motion = base_motion
 		returning_to_base = true
 		returned_to_base.emit(motion)
@@ -650,3 +651,25 @@ func _add_extra_markings(p: Dictionary) -> void:
 			else:
 				for side in [-1.0, 1.0]:
 					oval(body_root, Vector3(side * 0.34 * bulk, 0.12, z), Vector3(0.055, 0.085, 0.095), tint)
+
+## Sample without automatic recovery or transition blending; used by isolated export rig.
+func export_duration(clip: String) -> float:
+	if clip == "Idle":
+		return TAU
+	if clip == "Walk":
+		return TAU / 4.5 * 2.0
+	return float(CLIP_LENGTHS.get(clip, 2.0))
+
+func sample_export_pose(clip: String, seconds: float) -> void:
+	motion = clip
+	previous_motion = clip
+	restart_requested = false
+	returning_to_base = false
+	transition = 1.0
+	pose_start.clear()
+	clock = seconds
+	blink_clock = seconds
+	# Prevent the live preview's automatic recovery at the final sample.
+	export_sampling = true
+	_process(0.0)
+	export_sampling = false

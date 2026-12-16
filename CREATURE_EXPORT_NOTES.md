@@ -1,0 +1,4 @@
+# v0.14 asset export update
+Apply over v0.13. No deletions. Desktop export uses an isolated transparent SubViewport; choose resolution, frame rate, directions, elevation and clip scope. ZIP sheets are split by clip, direction and page. metadata.json describes frame placement and timing. Anchor is the shared framing center, not a foot pivot. Particle effects are intentionally excluded. GLB is a static pose with mesh materials, not a skinned or animated export. Existing files are not overwritten. Web filesystem export is not verified.
+
+Test in Godot: launch studio, export a single 64px Idle clip with one direction, inspect alpha and metadata, then try all clips on a dragon. Import a GLB into a separate scene and inspect materials. Optional headless smoke test: `godot --headless --path . --script tests/creature_export_test.gd`. This test does not validate rendering. Godot was unavailable during development.
