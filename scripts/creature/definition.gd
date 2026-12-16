@@ -33,6 +33,18 @@ func randomize_design(seed_value: int) -> void:
 	values.accent = Color.from_hsv(fposmod(hue + 0.12, 1.0), 0.65, 0.48)
 
 func apply_preset(index: int) -> void:
+	if index >= 5:
+		var kind := index - 4
+		apply_preset(0)
+		values.archetype = kind
+		values.head_size = 1.15
+		values.eye_size = 1.15
+		values.wings = 1 if kind == 5 else 0
+		values.horns = 2 if kind == 5 else 0
+		apply_element([1, 2, 7, 4, 9, 3][kind - 1])
+		return
+	for key in ["wing_span", "wing_chord", "eye_size"]:
+		values[key] = 1.0
 	var presets := [
 		[0, 2, 3, 3, 0, 0, 1.1, 0.85, 1.1, 1.0, "dc773b", "fff0c9", "693a39", 0],
 		[1, 3, 2, 1, 0, 2, 1.2, 1.0, 0.9, 1.2, "65798e", "c9d8e0", "34465c", 0],
@@ -62,20 +74,20 @@ func apply_element(index: int) -> void:
 	values.feature = [0, 5, 0, 3, 1, 4, 2, 0, 0, 4, 1][values.element]
 	values.surface = [0, 0, 1, 0, 3, 1, 0, 0, 3, 1, 1][values.element]
 
-func save_design() -> Error:
+func save_design(path: String = "user://creature_design.json") -> Error:
 	var data := values.duplicate()
 	for key in ["primary", "secondary", "accent", "eye_color"]:
 		data[key] = values[key].to_html()
-	var file := FileAccess.open("user://creature_design.json", FileAccess.WRITE)
+	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
 	file.store_string(JSON.stringify(data))
 	return OK
 
-func load_design() -> Error:
-	if not FileAccess.file_exists("user://creature_design.json"):
+func load_design(path: String = "user://creature_design.json") -> Error:
+	if not FileAccess.file_exists(path):
 		return ERR_FILE_NOT_FOUND
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://creature_design.json"))
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not parsed is Dictionary:
 		return ERR_INVALID_DATA
 	var next := values.duplicate()
@@ -95,4 +107,67 @@ func load_design() -> Error:
 		else:
 			return ERR_INVALID_DATA
 	values = next
+	return OK
+
+
+const REGIONS := {
+ "Anatomy": ["archetype", "body", "length", "bulk", "legs", "paws"],
+ "Face": ["head", "head_size", "eyes", "eye_size", "eye_color", "snout", "mouth", "ears"],
+ "Attachments": ["tail", "horns", "feature", "wings", "wing_span", "wing_chord"],
+ "Appearance": ["element", "surface", "markings", "primary", "secondary", "accent"]
+}
+
+func randomize_region(seed_value: int, region: String, locked: Array[String]) -> void:
+	var previous := values.duplicate()
+	randomize_design(seed_value)
+	for key in previous:
+		if key in locked or (region != "All" and key not in REGIONS.get(region, [])):
+			values[key] = previous[key]
+
+func evolve_design(stage: int) -> void:
+	var strength := 0.10 * float(clampi(stage, 1, 2))
+	values.bulk = clampf(float(values.bulk) + strength, 0.7, 1.35)
+	values.length = clampf(float(values.length) + strength, 0.7, 1.35)
+	values.head_size = clampf(float(values.head_size) - strength * 0.5, 0.7, 1.35)
+	values.eye_size = clampf(float(values.eye_size) - strength * 0.4, 0.7, 1.35)
+	values.horns = mini(int(values.horns) + stage, OPTIONS.horns.size() - 1)
+	if int(values.archetype) in [4, 5]:
+		values.wing_span = clampf(float(values.wing_span) + strength, 0.7, 1.35)
+	if int(values.archetype) in [0, 1, 2, 3] and int(values.feature) == 0:
+		values.feature = 1
+
+func library_path(title: String) -> String:
+	return "user://creature_library/" + title.sha256_text() + ".json"
+
+func library_names() -> Array[String]:
+	var names: Array[String] = []
+	var dir := DirAccess.open("user://creature_library")
+	if dir == null:
+		return names
+	for filename in dir.get_files():
+		if not filename.ends_with(".name"):
+			continue
+		var title := FileAccess.get_file_as_string("user://creature_library/" + filename)
+		if not title.is_empty() and FileAccess.file_exists(library_path(title)):
+			names.append(title)
+	names.sort()
+	return names
+
+func save_named(title: String) -> Error:
+	if title.strip_edges().is_empty():
+		return ERR_INVALID_PARAMETER
+	var result := DirAccess.make_dir_recursive_absolute("user://creature_library")
+	if result != OK:
+		return result
+	if FileAccess.file_exists(library_path(title)):
+		return ERR_ALREADY_EXISTS
+	result = save_design(library_path(title))
+	if result != OK:
+		return result
+	var file := FileAccess.open("user://creature_library/" + title.sha256_text() + ".name", FileAccess.WRITE)
+	if file == null:
+		var failure := FileAccess.get_open_error()
+		DirAccess.remove_absolute(library_path(title))
+		return failure
+	file.store_string(title)
 	return OK

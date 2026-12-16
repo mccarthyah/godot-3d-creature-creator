@@ -14,6 +14,11 @@ var dragging := false
 var seed_box: SpinBox
 var animations: OptionButton
 var last_kind := -1
+var locked: Array[String] = []
+var region_picker: OptionButton
+var library_picker: OptionButton
+var library_name: LineEdit
+var library_status: Label
 
 func _ready() -> void:
 	var env := Environment.new()
@@ -185,11 +190,26 @@ func _build_ui() -> void:
 	random_button.text = "Generate from seed"
 	box.add_child(random_button)
 	random_button.pressed.connect(func():
-		design.randomize_design(int(seed_box.value))
+		design.randomize_region(int(seed_box.value), region_picker.get_item_text(region_picker.selected), locked)
 		_sync_controls())
+	region_picker = OptionButton.new()
+	region_picker.add_item("All")
+	for region in Definition.REGIONS:
+		region_picker.add_item(region)
+	box.add_child(region_picker)
+	_label(box, "Lock features during randomization")
+	for key in design.values:
+		var lock := CheckBox.new()
+		lock.text = str(key).capitalize()
+		box.add_child(lock)
+		lock.toggled.connect(func(enabled: bool):
+			if enabled:
+				locked.append(str(key))
+			else:
+				locked.erase(str(key)))
 	_label(box, "Creature presets")
 	var presets := OptionButton.new()
-	for title in ["Ember fox", "Storm wolf", "Moon cat", "Stone bear", "Forest reptile"]:
+	for title in ["Ember fox", "Storm wolf", "Moon cat", "Stone bear", "Forest reptile", "Ember imp", "Aqua slime", "Moon spirit", "Storm bird", "Crystal dragon", "Forest serpent"]:
 		presets.add_item(title)
 	box.add_child(presets)
 	var apply := Button.new()
@@ -212,6 +232,7 @@ func _build_ui() -> void:
 		if result == OK:
 			_sync_controls())
 	box.add_child(status)
+	_build_library(box)
 
 func _sync_controls() -> void:
 	for key in controls:
@@ -229,3 +250,51 @@ func _select_motion_label(clip: String) -> void:
 		if animations.get_item_text(index) == clip:
 			animations.select(index)
 			return
+
+
+func _build_library(box: VBoxContainer) -> void:
+	_label(box, "Named creature library")
+	library_name = LineEdit.new()
+	library_name.placeholder_text = "New creature name"
+	box.add_child(library_name)
+	library_picker = OptionButton.new()
+	box.add_child(library_picker)
+	library_status = Label.new()
+	library_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var save_new := Button.new()
+	save_new.text = "Save as new / duplicate"
+	box.add_child(save_new)
+	save_new.pressed.connect(func():
+		var result := design.save_named(library_name.text.strip_edges())
+		library_status.text = error_string(result)
+		if result == OK:
+			_refresh_library())
+	var load_named := Button.new()
+	load_named.text = "Load selected creature"
+	box.add_child(load_named)
+	load_named.pressed.connect(func():
+		if library_picker.selected < 0:
+			return
+		var title := library_picker.get_item_text(library_picker.selected)
+		var result := design.load_design(design.library_path(title))
+		library_status.text = error_string(result)
+		if result == OK:
+			library_name.text = title
+			_sync_controls())
+	for stage in [1, 2]:
+		var evolve := Button.new()
+		evolve.text = "Preview evolution +%d" % stage
+		box.add_child(evolve)
+		evolve.pressed.connect(func():
+			design.evolve_design(int(stage))
+			_sync_controls()
+			library_status.text = "Evolution preview: save under a new name to preserve the original.")
+	box.add_child(library_status)
+	_refresh_library()
+
+func _refresh_library() -> void:
+	library_picker.clear()
+	for title in design.library_names():
+		library_picker.add_item(title)
+	if library_picker.item_count > 0:
+		library_picker.select(0)
