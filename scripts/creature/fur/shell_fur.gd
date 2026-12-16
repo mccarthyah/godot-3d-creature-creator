@@ -2,7 +2,7 @@ extends RefCounted
 
 const ShellShader = preload("res://scripts/creature/fur/shell.gdshader")
 
-static func attach(item: MeshInstance3D, tint: Color) -> void:
+static func attach(item: MeshInstance3D, tint: Color, length_factor: float = 1.0, density_factor: float = 1.0) -> void:
 	var scale_abs: Vector3 = item.scale.abs()
 	if minf(scale_abs.x, minf(scale_abs.y, scale_abs.z)) < 0.001:
 		return
@@ -13,7 +13,7 @@ static func attach(item: MeshInstance3D, tint: Color) -> void:
 	var base := item.material_override as StandardMaterial3D
 	if base == null or base.albedo_texture == null:
 		return
-	var length: float = clampf(shortest * 0.13, 0.012, 0.065)
+	var length: float = clampf(shortest * 0.13, 0.012, 0.065) * length_factor
 	for layer in range(1, 13):
 		var shell := MeshInstance3D.new()
 		shell.name = "FurShell_%02d" % layer
@@ -23,6 +23,8 @@ static func attach(item: MeshInstance3D, tint: Color) -> void:
 		shell.extra_cull_margin = length / minf(scale_abs.x, minf(scale_abs.y, scale_abs.z))
 		var mat := ShaderMaterial.new()
 		mat.shader = ShellShader
+		mat.set_shader_parameter("density", 110.0 * density_factor)
+		mat.set_shader_parameter("texture_scale", base.uv1_scale.x)
 		mat.set_shader_parameter("h", float(layer) / 13.0)
 		mat.set_shader_parameter("fur_length", length)
 		mat.set_shader_parameter("part_scale", scale_abs)

@@ -100,13 +100,13 @@ func _refresh() -> void:
 		elif kind == 7:
 			clips = ["Idle", "Walk", "Swim", "Bite"]
 		elif kind == 6:
-			clips = ["Idle", "Slither", "Bite"]
-		clips.append_array(["Attack", "Damage", "Faint"])
+			clips = ["Idle", "Walk", "Slither", "Bite"]
+		clips.append_array(["Attack", "Heavy Attack", "Cast", "Guard", "Damage", "Faint"])
 		for clip in clips:
 			animations.add_item(clip)
 		animations.select(0)
 		creature.motion = "Idle"
-	if kind != 6 and old_base == "Walk":
+	if old_base == "Walk":
 		creature.play_motion("Walk")
 		_select_motion_label("Walk")
 	else:
@@ -203,6 +203,32 @@ func _build_ui() -> void:
 		controls[key] = slider
 		slider.value_changed.connect(func(value: float):
 			design.values[key] = value
+			_refresh())
+	box = pages["Appearance"]
+	_label(box, "Regional materials")
+	for key in Definition.SURFACE_REGIONS:
+		control_labels[key] = _label(box, key.capitalize())
+		var option := OptionButton.new()
+		option.add_item("Inherit")
+		for title in Definition.OPTIONS.surface:
+			option.add_item(title)
+		box.add_child(option)
+		controls[key] = option
+		option.item_selected.connect(func(index: int):
+			design.values[key] = index
+			_refresh())
+	_label(box, "Surface and effect tuning")
+	for key in Definition.SURFACE_CONTROLS:
+		control_labels[key] = _label(box, key.capitalize())
+		var slider := HSlider.new()
+		slider.min_value = 0.25
+		slider.max_value = 2.0
+		slider.step = 0.05
+		slider.value = design.values[key]
+		box.add_child(slider)
+		controls[key] = slider
+		slider.drag_ended.connect(func(_changed: bool):
+			design.values[key] = slider.value
 			_refresh())
 	box = pages["Appearance"]
 	for key in ["primary", "secondary", "accent", "eye_color"]:

@@ -1,5 +1,6 @@
 extends Node
 ## Isolated, deterministic creature sprite baker. One sheet per direction/page.
+const PortableSurface = preload("res://scripts/creature/portable_surface.gd")
 const Builder = preload("res://scripts/creature/quadruped.gd")
 const DIRECTIONS := ["s", "se", "e", "ne", "n", "nw", "w", "sw"]
 signal progress(message: String)
@@ -159,13 +160,14 @@ func export_model(values: Dictionary, path: String, clips: Array[String] = [], f
 		particle.free()
 	# Shell shaders cannot be represented by standard glTF materials.
 	for child in model.find_children("*", "MeshInstance3D", true, false):
-		if child.has_meta("creature_fur_shell"):
+		if child.has_meta("creature_fur_shell") or child.has_meta("creature_element_fx"):
 			child.free()
 	# Bake per-instance overrides into independent mesh resources for glTF.
 	for child in model.find_children("*", "MeshInstance3D", true, false):
 		var instance := child as MeshInstance3D
 		if instance.mesh == null or instance.material_override == null:
 			continue
+		PortableSurface.bake(instance)
 		var mesh := instance.mesh.duplicate() as Mesh
 		for surface in mesh.get_surface_count():
 			mesh.surface_set_material(surface, instance.material_override)

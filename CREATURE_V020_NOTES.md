@@ -1,0 +1,2 @@
+# v0.20 cumulative update from v0.18.6
+Regional overrides inherit the main surface by default; primary-colour parts only, except the quadruped belly override. Controls persist in JSON. Fur and physical relief are tunable. GLB export uses a vertex-colour albedo fallback, not full UV texture baking. New Heavy Attack, Cast and Guard clips return to the previous Idle/Walk base. Element motes are deterministic for sprites; excluded from GLB. Existing CPU particles remain preview-only. No deletions. Godot runtime testing unavailable; validate before merging.

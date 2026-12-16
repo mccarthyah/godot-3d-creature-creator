@@ -20,7 +20,17 @@ const OPTIONS := {
 
 var values: Dictionary = {"wing_span": 1.0, "wing_chord": 1.0, "eye_size": 1.0, "wings": 0, "archetype": 0,"element": 0, "surface": 0,"snout": 0, "mouth": 0, "markings": 0, "paws": 0, "feature": 0, "body": 0, "head": 0, "ears": 0, "tail": 0, "horns": 0, "eyes": 0, "length": 1.0, "bulk": 1.0, "head_size": 1.0, "legs": 1.0, "primary": Color("d77b43"), "secondary": Color("ffe0a5"), "accent": Color("713d58"), "eye_color": Color("58d9c4")}
 
+const SURFACE_REGIONS := ["head_surface", "limb_surface", "tail_surface", "wing_surface", "belly_surface"]
+const SURFACE_CONTROLS := ["fur_length", "fur_density", "relief_depth", "texture_scale", "effect_strength"]
+
 var defaults: Dictionary = values.duplicate()
+
+func _init() -> void:
+	for key in SURFACE_REGIONS:
+		values[key] = 0
+	for key in SURFACE_CONTROLS:
+		values[key] = 1.0
+	defaults = values.duplicate()
 
 func randomize_design(seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -36,6 +46,10 @@ func randomize_design(seed_value: int) -> void:
 	values.eye_color = Color.from_hsv(fposmod(hue + 0.5, 1.0), 0.55, 0.95)
 
 func apply_preset(index: int) -> void:
+	for key in SURFACE_REGIONS:
+		values[key] = 0
+	for key in SURFACE_CONTROLS:
+		values[key] = 1.0
 	if index >= 5 and index <= 13:
 		var kind := index - 4
 		apply_preset(0)
@@ -106,7 +120,12 @@ func load_design(path: String = "user://creature_design.json") -> Error:
 				return ERR_INVALID_DATA
 			next[key] = Color.html(value)
 		elif value is float or value is int:
-			next[key] = clampi(int(value), 0, OPTIONS[key].size() - 1) if values[key] is int else clampf(float(value), 0.7, 1.35)
+			if key in SURFACE_REGIONS:
+				next[key] = clampi(int(value), 0, OPTIONS.surface.size())
+			elif key in SURFACE_CONTROLS:
+				next[key] = clampf(float(value), 0.25, 2.0)
+			else:
+				next[key] = clampi(int(value), 0, OPTIONS[key].size() - 1) if values[key] is int else clampf(float(value), 0.7, 1.35)
 		else:
 			return ERR_INVALID_DATA
 	values = next

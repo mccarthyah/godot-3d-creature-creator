@@ -3,7 +3,7 @@ extends RefCounted
 ## No shader dependency or detached scale objects.
 static var height_image: Image
 
-static func apply(item: MeshInstance3D) -> void:
+static func apply(item: MeshInstance3D, depth_factor: float = 1.0, texture_factor: float = 1.0) -> void:
 	if height_image == null:
 		var tex := load("res://textures/creature/5_height.png") as Texture2D
 		if tex == null:
@@ -18,7 +18,7 @@ static func apply(item: MeshInstance3D) -> void:
 	var smallest: float = minf(bounds.x, minf(bounds.y, bounds.z))
 	if smallest < 0.075:
 		return
-	var depth: float = minf(0.012, smallest * 0.035)
+	var depth: float = minf(0.012, smallest * 0.035) * depth_factor
 	var result := ArrayMesh.new()
 	for s in range(item.mesh.get_surface_count()):
 		var a: Array = item.mesh.surface_get_arrays(s)
@@ -54,7 +54,7 @@ static func apply(item: MeshInstance3D) -> void:
 			var w: Vector3 = normal.abs()
 			w = w * w
 			w /= maxf(w.x + w.y + w.z, 0.001)
-			var pos: Vector3 = v[i] * 1.5
+			var pos: Vector3 = v[i] * 1.5 * texture_factor
 			var h: float = _sample(Vector2(pos.z, pos.y)) * w.x + _sample(Vector2(pos.x, pos.z)) * w.y + _sample(Vector2(pos.x, pos.y)) * w.z
 			var physical_normal: Vector3 = (normal / size).normalized()
 			v[i] += physical_normal * (h - 0.35) * depth / size

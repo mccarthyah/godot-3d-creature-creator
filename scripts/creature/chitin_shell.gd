@@ -1,7 +1,7 @@
 extends RefCounted
 ## Continuous segmented armour relief, baked into each existing body part.
 ## No separate plates, extra draw calls, or shader-specific export dependency.
-static func apply(item: MeshInstance3D) -> void:
+static func apply(item: MeshInstance3D, depth_factor: float = 1.0) -> void:
 	var source: Mesh = item.mesh
 	var scale_abs: Vector3 = item.scale.abs()
 	var box: AABB = source.get_aabb()
@@ -16,7 +16,7 @@ static func apply(item: MeshInstance3D) -> void:
 		axis = 0
 	var span: float = extent[axis]
 	var bands: int = clampi(roundi(span / 0.23), 3, 8)
-	var depth: float = minf(0.018, narrow * 0.045)
+	var depth: float = minf(0.018, narrow * 0.045) * depth_factor
 	var arrays: Array = source.surface_get_arrays(0)
 	if arrays[Mesh.ARRAY_NORMAL] == null:
 		return
