@@ -14,8 +14,8 @@ const OPTIONS := {
  "feature": ["None", "Spines", "Armour", "Leaf crest", "Crystals", "Ember crest"],
  "snout": ["Classic", "Button", "Long", "Broad", "Beak"],
  "mouth": ["Closed", "Smile", "Fangs", "Tusks"],
- "markings": ["None", "Cheek spots", "Forehead gem", "Side spots"],
- "paws": ["Classic", "Round", "Clawed", "Hooves"]
+ "markings": ["None", "Cheek spots", "Forehead gem", "Side spots", "Dorsal stripes", "Forehead blaze", "Side scales"],
+ "paws": ["Classic", "Round", "Clawed", "Hooves", "Talons", "Webbed"]
 }
 
 var values: Dictionary = {"wing_span": 1.0, "wing_chord": 1.0, "eye_size": 1.0, "wings": 0, "archetype": 0,"element": 0, "surface": 0,"snout": 0, "mouth": 0, "markings": 0, "paws": 0, "feature": 0, "body": 0, "head": 0, "ears": 0, "tail": 0, "horns": 0, "eyes": 0, "length": 1.0, "bulk": 1.0, "head_size": 1.0, "legs": 1.0, "primary": Color("d77b43"), "secondary": Color("ffe0a5"), "accent": Color("713d58"), "eye_color": Color("58d9c4")}

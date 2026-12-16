@@ -145,15 +145,7 @@ func rebuild(p: Dictionary) -> void:
 			var knee := pivot(joint, Vector3(0, -0.29 * leg, 0))
 			knees.append(knee)
 			oval(knee, Vector3(0, -0.10 * leg, 0.015), Vector3(0.13 * bulk, 0.19 * leg, 0.14), primary)
-			var paw_style := int(p.get("paws", 0))
-			var paw_pos := Vector3(0, -0.26 * leg, 0.07)
-			if paw_style == 3:
-				part(knee, BoxMesh.new(), paw_pos, Vector3(0.27 * bulk, 0.22, 0.30), accent)
-			else:
-				oval(knee, paw_pos, Vector3(0.17 * bulk, 0.14, 0.17 if paw_style == 1 else 0.23), secondary)
-				if paw_style == 2:
-					for toe in [-1, 0, 1]:
-						oval(knee, paw_pos + Vector3(toe * 0.09 * bulk, -0.025, 0.20), Vector3(0.035, 0.045, 0.085), accent)
+			_build_foot(knee, Vector3(0, -0.26 * leg, 0.07), bulk, int(p.paws), secondary, accent)
 	oval(body_root, Vector3(0, 0.20, 0.46 * length), Vector3(w * 0.76, 0.32, 0.31 * length), primary)
 	head_joint = pivot(body_root, Vector3(0, 0.36, 0.59 * length))
 	head_joint.scale = Vector3.ONE * hs
@@ -213,6 +205,7 @@ func rebuild(p: Dictionary) -> void:
 	if style == 3:
 		oval(tail_joint, Vector3(0, rise * 0.86, -tl * 0.88), Vector3(0.13, 0.16, 0.17), secondary)
 
+	_add_extra_markings(p)
 	_add_element(p)
 
 func _process(delta: float) -> void:
@@ -385,7 +378,7 @@ func _build_alternate(p: Dictionary) -> void:
 			var knee := pivot(hip, Vector3(0, -0.32 * leg, 0))
 			knees.append(knee)
 			oval(knee, Vector3(0, -0.12 * leg, 0), Vector3(0.12, 0.18 * leg, 0.14), primary)
-			oval(knee, Vector3(0, -0.25 * leg, 0.12), Vector3(0.18, 0.12, 0.24), secondary)
+			_build_foot(knee, Vector3(0, -0.25 * leg, 0.12), bulk, int(p.paws), secondary, accent)
 			var arm := pivot(body_root, Vector3(side * w, 0.20, 0.08))
 			arms.append(arm)
 			oval(arm, Vector3(side * 0.10, -0.16, 0.04), Vector3(0.12, 0.23, 0.12), primary)
@@ -432,6 +425,7 @@ func _build_alternate(p: Dictionary) -> void:
 			var gem := PrismMesh.new()
 			gem.size = Vector3(0.15, 0.25, 0.16)
 			part(body_root, gem, Vector3((i - 1) * 0.18, 0.30, -0.25), Vector3.ONE, accent)
+	_add_extra_markings(p)
 	_add_element(p)
 
 func _animate_alternate() -> void:
@@ -485,6 +479,11 @@ func _build_new(p: Dictionary) -> void:
 			parent = joint
 	else:
 		oval(body_root, Vector3.ZERO, Vector3(0.38 * bulk, 0.39, 0.58 * length), primary)
+		if archetype == 5:
+			oval(body_root, Vector3(0, 0.22, 0.36 * length), Vector3(0.24 * bulk, 0.36, 0.29 * length), primary)
+			for i in 4:
+				var spine := MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0.12, 0), Vector3(0, 0.23, -0.08), Vector3(0, 0.28, -0.13), Vector4(0.09, 0.07, 0.04, 0.004))
+				part(body_root, spine, Vector3(0, 0.31, (0.3 - i * 0.19) * length), Vector3.ONE, accent)
 		oval(body_root, Vector3(0, -0.17, 0.23), Vector3(0.29 * bulk, 0.25, 0.34), secondary)
 		for side in [-1.0, 1.0]:
 			for z in ([0.0] if archetype == 4 else [-0.34, 0.34]):
@@ -494,7 +493,7 @@ func _build_new(p: Dictionary) -> void:
 				var knee := pivot(hip, Vector3(0, -0.28 * leg, 0))
 				knees.append(knee)
 				oval(knee, Vector3(0, -0.07 * leg, 0), Vector3(0.105, 0.16 * leg, 0.12), primary)
-				oval(knee, Vector3(0, -0.15 * leg, 0.09), Vector3(0.15, 0.10, 0.22), accent)
+				_build_foot(knee, Vector3(0, -0.15 * leg, 0.09), bulk, int(p.paws), secondary, accent)
 			var wing := pivot(body_root, Vector3(side * 0.29 * bulk, 0.20, 0))
 			wings.append(wing)
 			wing.scale = Vector3(float(p.wing_span), 1.0, float(p.wing_chord))
@@ -507,16 +506,16 @@ func _build_new(p: Dictionary) -> void:
 			else:
 				var mesh := SurfaceTool.new()
 				mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
-				var points := [Vector3.ZERO, Vector3(side * 0.95, 0.18, -0.20), Vector3(side * 0.58, 0, -0.65), Vector3(side * 0.22, 0, -0.42)]
+				var points := [Vector3.ZERO, Vector3(side * 0.95, 0.18, -0.20), Vector3(side * 0.70, 0.04, -0.76), Vector3(side * 0.49, 0.08, -0.47), Vector3(side * 0.36, 0.0, -0.68), Vector3(side * 0.22, 0, -0.42)]
 				if style == 2:
 					points[1] *= 0.65
-				for index in [0, 1, 2, 0, 2, 3]:
+				for index in [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5]:
 					mesh.add_vertex(points[index])
 				mesh.generate_normals()
 				var membrane := part(wing, mesh.commit(), Vector3.ZERO, Vector3.ONE, secondary)
 				var mat := membrane.material_override as StandardMaterial3D
 				mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-				for i in [1, 2, 3]:
+				for i in [1, 2, 4, 5]:
 					var tip: Vector3 = points[i]
 					part(wing, MeshFactory.sweep(Vector3.ZERO, tip * 0.33, tip * 0.66, tip, Vector4(0.055, 0.045, 0.025, 0.005)), Vector3.ZERO, Vector3.ONE, primary)
 	head_joint = pivot(body_root, Vector3(0, 0.20 if archetype == 6 else 0.36, 0.20 if archetype == 6 else 0.40 * length))
@@ -541,6 +540,7 @@ func _build_new(p: Dictionary) -> void:
 	if archetype != 6:
 		var tl := 0.45 + 0.20 * int(p.tail)
 		part(tail_joint, MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0.06, -tl * 0.33), Vector3(0, 0.12, -tl * 0.66), Vector3(0, 0.20, -tl), Vector4(0.16, 0.12, 0.07, 0.005)), Vector3.ZERO, Vector3.ONE, primary)
+	_add_extra_markings(p)
 	_add_element(p)
 
 func _animate_new() -> void:
@@ -619,3 +619,34 @@ func _build_brow(eye: Node3D, tint: Color, side: float) -> void:
 	var brow := pivot(parent, eye.position + Vector3(0, 0.145 * eye_scale, 0.035))
 	brows.append(brow)
 	oval(brow, Vector3.ZERO, Vector3(0.095, 0.026, 0.038) * eye_scale, tint.darkened(0.25))
+
+func _build_foot(parent: Node3D, pos: Vector3, bulk: float, style: int, secondary: Color, accent: Color) -> void:
+	if style == 3:
+		part(parent, BoxMesh.new(), pos, Vector3(0.27 * bulk, 0.22, 0.30), accent)
+		return
+	oval(parent, pos, Vector3(0.17 * bulk, 0.14, 0.17 if style == 1 else 0.23), secondary)
+	if style in [2, 4, 5]:
+		for toe in [-1, 0, 1]:
+			var origin := pos + Vector3(toe * 0.09 * bulk, -0.025, 0.16)
+			if style == 4:
+				var claw := MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0.02, 0.08), Vector3(0, -0.01, 0.15), Vector3(0, -0.07, 0.19), Vector4(0.045, 0.038, 0.022, 0.003))
+				part(parent, claw, origin, Vector3.ONE, accent)
+			else:
+				oval(parent, origin, Vector3(0.07 if style == 5 else 0.035, 0.035, 0.12 if style == 5 else 0.085), secondary if style == 5 else accent)
+
+func _add_extra_markings(p: Dictionary) -> void:
+	var style := int(p.markings)
+	var tint: Color = p.accent
+	if style == 5:
+		var z := 0.39 if archetype == 0 else (0.29 if archetype == 1 else 0.25)
+		oval(head_joint, Vector3(0, 0.28, z), Vector3(0.065, 0.15, 0.045), tint)
+	elif style in [4, 6] and archetype in [0, 5]:
+		var bulk: float = p.bulk
+		var length: float = p.length
+		for i in 3:
+			var z := (i - 1) * 0.21 * length
+			if style == 4:
+				oval(body_root, Vector3(0, 0.36, z), Vector3(0.24 * bulk, 0.045, 0.065), tint)
+			else:
+				for side in [-1.0, 1.0]:
+					oval(body_root, Vector3(side * 0.34 * bulk, 0.12, z), Vector3(0.055, 0.085, 0.095), tint)
