@@ -7,6 +7,9 @@ var creature := Quadruped.new()
 var camera := Camera3D.new()
 var controls: Dictionary = {}
 var control_labels: Dictionary = {}
+var pages: Dictionary = {}
+var page_buttons: ButtonGroup = ButtonGroup.new()
+var page_stack: VBoxContainer
 var yaw := 0.65
 var pitch := 0.22
 var distance := 5.8
@@ -138,14 +141,39 @@ func _build_ui() -> void:
 	panel.offset_top = 12
 	panel.offset_bottom = -12
 	panel.offset_right = 320
-	var scroll := ScrollContainer.new()
-	panel.add_child(scroll)
-	var box := VBoxContainer.new()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(box)
-	_label(box, "CREATURE STUDIO")
-	_label(box, "Drag viewport to orbit • wheel to zoom")
+	var shell := VBoxContainer.new()
+	shell.add_theme_constant_override("separation", 8)
+	panel.add_child(shell)
+	var heading := _label(shell, "CREATURE STUDIO")
+	heading.add_theme_font_size_override("font_size", 22)
+	var nav := GridContainer.new()
+	nav.columns = 2
+	shell.add_child(nav)
+	page_stack = VBoxContainer.new()
+	page_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	shell.add_child(page_stack)
+	for title in ["Body", "Face", "Attachments", "Appearance", "Generate", "Library", "Export"]:
+		var tab := Button.new()
+		tab.text = title
+		tab.toggle_mode = true
+		tab.button_group = page_buttons
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nav.add_child(tab)
+		var scroll := ScrollContainer.new()
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		page_stack.add_child(scroll)
+		var content := VBoxContainer.new()
+		content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		content.add_theme_constant_override("separation", 6)
+		scroll.add_child(content)
+		pages[title] = content
+		scroll.visible = title == "Body"
+		tab.set_pressed_no_signal(title == "Body")
+		tab.pressed.connect(func(): _show_page(title))
+	var box: VBoxContainer
 	for key in Definition.OPTIONS:
+		box = _page_for(key)
 		control_labels[key] = _label(box, key.capitalize())
 		var option := OptionButton.new()
 		for title in Definition.OPTIONS[key]:
@@ -160,6 +188,7 @@ func _build_ui() -> void:
 				design.values[key] = index
 				_refresh())
 	for key in ["length", "bulk", "head_size", "legs", "wing_span", "wing_chord", "eye_size"]:
+		box = _page_for(key)
 		control_labels[key] = _label(box, key.capitalize())
 		var slider := HSlider.new()
 		slider.min_value = 0.7
@@ -171,6 +200,7 @@ func _build_ui() -> void:
 		slider.value_changed.connect(func(value: float):
 			design.values[key] = value
 			_refresh())
+	box = pages["Appearance"]
 	for key in ["primary", "secondary", "accent", "eye_color"]:
 		control_labels[key] = _label(box, key.capitalize())
 		var picker := ColorPickerButton.new()
@@ -181,6 +211,7 @@ func _build_ui() -> void:
 		picker.color_changed.connect(func(value: Color):
 			design.values[key] = value
 			_refresh())
+	box = shell
 	_label(box, "Animation preview")
 	animations = OptionButton.new()
 	for clip in ["Idle", "Walk", "Run", "Jump", "Bite"]:
@@ -195,6 +226,8 @@ func _build_ui() -> void:
 	playback.value = 1.0
 	box.add_child(playback)
 	playback.value_changed.connect(func(value: float): creature.playback_speed = value)
+	_label(box, "Drag to orbit • wheel to zoom")
+	box = pages["Generate"]
 	_label(box, "Random seed")
 	seed_box = SpinBox.new()
 	seed_box.max_value = 2147483647
@@ -211,16 +244,28 @@ func _build_ui() -> void:
 	for region in Definition.REGIONS:
 		region_picker.add_item(region)
 	box.add_child(region_picker)
-	_label(box, "Lock features during randomization")
+	var lock_toggle := Button.new()
+	lock_toggle.text = "Feature locks ▸"
+	lock_toggle.toggle_mode = true
+	box.add_child(lock_toggle)
+	var lock_grid := GridContainer.new()
+	lock_grid.columns = 2
+	lock_grid.hide()
+	box.add_child(lock_grid)
+	lock_toggle.toggled.connect(func(enabled: bool):
+		lock_grid.visible = enabled
+		lock_toggle.text = "Feature locks ▾" if enabled else "Feature locks ▸")
 	for key in design.values:
 		var lock := CheckBox.new()
 		lock.text = str(key).capitalize()
-		box.add_child(lock)
+		lock_grid.add_child(lock)
 		lock.toggled.connect(func(enabled: bool):
 			if enabled:
 				locked.append(str(key))
 			else:
 				locked.erase(str(key)))
+	box.move_child(lock_toggle, box.get_child_count() - 1)
+	box.move_child(lock_grid, box.get_child_count() - 1)
 	_label(box, "Creature presets")
 	var presets := OptionButton.new()
 	for title in ["Ember fox", "Storm wolf", "Moon cat", "Stone bear", "Forest reptile", "Ember imp", "Aqua slime", "Moon spirit", "Storm bird", "Crystal dragon", "Forest serpent"]:
@@ -232,6 +277,7 @@ func _build_ui() -> void:
 	apply.pressed.connect(func():
 		design.apply_preset(presets.selected)
 		_sync_controls())
+	box = pages["Library"]
 	var status := Label.new()
 	var save := Button.new()
 	save.text = "Save creature"
@@ -247,7 +293,21 @@ func _build_ui() -> void:
 			_sync_controls())
 	box.add_child(status)
 	_build_library(box)
-	_build_export(box)
+	_build_export(pages["Export"])
+
+func _show_page(title: String) -> void:
+	for name in pages:
+		var content: VBoxContainer = pages[name]
+		content.get_parent().visible = name == title
+
+func _page_for(key: String) -> VBoxContainer:
+	if key in ["head", "head_size", "ears", "eyes", "eye_size", "snout", "mouth"]:
+		return pages["Face"]
+	if key in ["wings", "wing_span", "wing_chord", "tail", "horns", "feature"]:
+		return pages["Attachments"]
+	if key in ["element", "surface", "markings"]:
+		return pages["Appearance"]
+	return pages["Body"]
 
 func _sync_controls() -> void:
 	for key in controls:
@@ -277,7 +337,7 @@ func _build_library(box: VBoxContainer) -> void:
 	library_status = Label.new()
 	library_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var save_new := Button.new()
-	save_new.text = "Save as new / duplicate"
+	save_new.text = "Save new / duplicate"
 	box.add_child(save_new)
 	save_new.pressed.connect(func():
 		var result := design.save_named(library_name.text.strip_edges())
@@ -297,7 +357,7 @@ func _build_library(box: VBoxContainer) -> void:
 			library_name.text = title
 			_sync_controls())
 	var rename := Button.new()
-	rename.text = "Rename selected to entered name"
+	rename.text = "Rename selected"
 	box.add_child(rename)
 	rename.pressed.connect(func():
 		if library_picker.selected < 0:
@@ -363,7 +423,7 @@ func _build_export(box: VBoxContainer) -> void:
 	export_pitch.value = 20
 	box.add_child(export_pitch)
 	export_button = Button.new()
-	export_button.text = "Export transparent sprites (ZIP)"
+	export_button.text = "Export sprites (ZIP)"
 	box.add_child(export_button)
 	export_button.pressed.connect(_choose_export_path)
 	var cancel := Button.new()
