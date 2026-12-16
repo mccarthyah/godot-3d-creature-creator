@@ -59,6 +59,15 @@ func rebuild(p: Dictionary) -> void:
 		if feature == 1 or feature == 3:
 			var spike := MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0.10, 0), Vector3(0, 0.22, -0.06), Vector3(0, 0.32, -0.13), Vector4(0.12, 0.10, 0.06, 0.005))
 			part(body_root, spike, pos, Vector3(1, 1, 0.65), accent if feature == 1 else secondary)
+		elif feature in [4, 5]:
+			var crystal := PrismMesh.new()
+			crystal.size = Vector3(0.23, 0.48, 0.22)
+			var gem := part(body_root, crystal, pos + Vector3(0, 0.15, 0), Vector3.ONE, accent)
+			gem.rotation.x = -0.25
+			var glow := gem.material_override as StandardMaterial3D
+			glow.emission_enabled = true
+			glow.emission = accent
+			glow.emission_energy_multiplier = 0.8 if feature == 4 else 2.0
 		elif feature == 2:
 			oval(body_root, pos, Vector3(w * 0.85, 0.15, 0.20), accent)
 	for z in [-1.0, 1.0]:
@@ -69,12 +78,46 @@ func rebuild(p: Dictionary) -> void:
 			var knee := pivot(joint, Vector3(0, -0.29 * leg, 0))
 			knees.append(knee)
 			oval(knee, Vector3(0, -0.10 * leg, 0.015), Vector3(0.13 * bulk, 0.19 * leg, 0.14), primary)
-			oval(knee, Vector3(0, -0.26 * leg, 0.07), Vector3(0.17 * bulk, 0.14, 0.23), secondary)
+			var paw_style := int(p.get("paws", 0))
+			var paw_pos := Vector3(0, -0.26 * leg, 0.07)
+			if paw_style == 3:
+				part(knee, BoxMesh.new(), paw_pos, Vector3(0.27 * bulk, 0.22, 0.30), accent)
+			else:
+				oval(knee, paw_pos, Vector3(0.17 * bulk, 0.14, 0.17 if paw_style == 1 else 0.23), secondary)
+				if paw_style == 2:
+					for toe in [-1, 0, 1]:
+						oval(knee, paw_pos + Vector3(toe * 0.09 * bulk, -0.025, 0.20), Vector3(0.035, 0.045, 0.085), accent)
 	head_joint = pivot(body_root, Vector3(0, 0.36, 0.59 * length))
 	head_joint.scale = Vector3.ONE * hs
 	oval(head_joint, Vector3(0, 0.13, 0.12), Vector3(0.40 + 0.035 * int(p.head), 0.38, 0.38), primary)
-	oval(head_joint, Vector3(0, -0.015, 0.40), Vector3(0.27, 0.20, 0.23 + 0.045 * int(p.head)), secondary)
-	oval(head_joint, Vector3(0, 0.045, 0.62 + 0.035 * int(p.head)), Vector3(0.105, 0.065, 0.055), accent)
+	var snout := int(p.get("snout", 0))
+	var muzzle_depth: float = [0.23 + 0.045 * int(p.head), 0.15, 0.39, 0.25, 0.28][snout]
+	var muzzle_width: float = [0.27, 0.20, 0.20, 0.34, 0.18][snout]
+	var tip := 0.40 + muzzle_depth * 0.85
+	oval(head_joint, Vector3(0, -0.015, 0.40), Vector3(muzzle_width, 0.20, muzzle_depth), secondary)
+	oval(head_joint, Vector3(0, 0.045, tip), Vector3(0.105, 0.065, 0.055), accent)
+	var mouth := int(p.get("mouth", 0))
+	if mouth > 0:
+		oval(head_joint, Vector3(0, -0.10, tip - 0.025), Vector3(muzzle_width * 0.64, 0.035, 0.055), Color("392536"))
+		if mouth >= 2:
+			for side in [-1.0, 1.0]:
+				var tooth := CylinderMesh.new()
+				tooth.top_radius = 0.035
+				tooth.bottom_radius = 0.002
+				tooth.height = 0.14 if mouth == 3 else 0.09
+				var fang := part(head_joint, tooth, Vector3(side * muzzle_width * 0.55, -0.14, tip), Vector3.ONE, Color("fff4dc"))
+				if mouth == 3:
+					fang.rotation.z = PI
+	var marking := int(p.get("markings", 0))
+	if marking == 2:
+		oval(head_joint, Vector3(0, 0.39, 0.35), Vector3(0.08, 0.10, 0.045), accent)
+	elif marking == 1:
+		for side in [-1.0, 1.0]:
+			oval(head_joint, Vector3(side * 0.30, 0.06, 0.40), Vector3(0.07, 0.04, 0.045), accent)
+	elif marking == 3:
+		for side in [-1.0, 1.0]:
+			for i in 3:
+				oval(body_root, Vector3(side * w * 0.94, 0.08, (i - 1) * 0.23 * length), Vector3(0.035, 0.075, 0.08), accent)
 	for side in [-1.0, 1.0]:
 		var eye := pivot(head_joint, Vector3(side * 0.255, 0.20, 0.39))
 		eye.rotation.y = side * 0.45

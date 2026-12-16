@@ -1,12 +1,26 @@
 extends RefCounted
 
-var values: Dictionary = {"feature": 0, "body": 0, "head": 0, "ears": 0, "tail": 0, "horns": 0, "eyes": 0, "length": 1.0, "bulk": 1.0, "head_size": 1.0, "legs": 1.0, "primary": Color("d77b43"), "secondary": Color("ffe0a5"), "accent": Color("713d58"), "eye_color": Color("58d9c4")}
+const OPTIONS := {
+ "body": ["Slender", "Balanced", "Compact", "Heavy"],
+ "head": ["Round", "Broad", "Fox", "Wolf"],
+ "ears": ["Round", "Cat", "Pointed", "Long"],
+ "tail": ["Short", "Medium", "Long", "Plume"],
+ "horns": ["None", "Small", "Curved", "Tall"],
+ "eyes": ["Wide", "Soft", "Alert", "Narrow"],
+ "feature": ["None", "Spines", "Armour", "Leaf crest", "Crystals", "Ember crest"],
+ "snout": ["Classic", "Button", "Long", "Broad", "Beak"],
+ "mouth": ["Closed", "Smile", "Fangs", "Tusks"],
+ "markings": ["None", "Cheek spots", "Forehead gem", "Side spots"],
+ "paws": ["Classic", "Round", "Clawed", "Hooves"]
+}
+
+var values: Dictionary = {"snout": 0, "mouth": 0, "markings": 0, "paws": 0, "feature": 0, "body": 0, "head": 0, "ears": 0, "tail": 0, "horns": 0, "eyes": 0, "length": 1.0, "bulk": 1.0, "head_size": 1.0, "legs": 1.0, "primary": Color("d77b43"), "secondary": Color("ffe0a5"), "accent": Color("713d58"), "eye_color": Color("58d9c4")}
 
 func randomize_design(seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	for key in ["body", "head", "ears", "tail", "horns", "eyes", "feature"]:
-		values[key] = rng.randi_range(0, 3)
+	for key in OPTIONS:
+		values[key] = rng.randi_range(0, OPTIONS[key].size() - 1)
 	for key in ["length", "bulk", "head_size", "legs"]:
 		values[key] = rng.randf_range(0.8, 1.25)
 	var hue := rng.randf()
@@ -21,6 +35,8 @@ func apply_preset(index: int) -> void:
 		[2, 0, 1, 2, 0, 0, 0.9, 0.8, 1.2, 0.85, "8f72ba", "e8d4ff", "52386d", 0],
 		[3, 1, 0, 0, 0, 1, 0.9, 1.35, 1.0, 0.75, "93664a", "e0bc8d", "513b32", 2],
 		[1, 3, 0, 3, 2, 3, 1.25, 1.0, 0.85, 0.8, "478e72", "b8d69a", "305c59", 1]]
+	for key in OPTIONS:
+		values[key] = 0
 	var row: Array = presets[index]
 	var keys := ["body", "head", "ears", "tail", "horns", "eyes", "length", "bulk", "head_size", "legs", "primary", "secondary", "accent", "feature"]
 	for i in keys.size():
@@ -52,7 +68,7 @@ func load_design() -> Error:
 				return ERR_INVALID_DATA
 			next[key] = Color.html(value)
 		elif value is float or value is int:
-			next[key] = clampi(int(value), 0, 3) if values[key] is int else clampf(float(value), 0.7, 1.35)
+			next[key] = clampi(int(value), 0, OPTIONS[key].size() - 1) if values[key] is int else clampf(float(value), 0.7, 1.35)
 		else:
 			return ERR_INVALID_DATA
 	values = next

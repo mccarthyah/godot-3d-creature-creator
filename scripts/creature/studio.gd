@@ -91,12 +91,11 @@ func _build_ui() -> void:
 	scroll.add_child(box)
 	_label(box, "CREATURE STUDIO / QUADRUPED")
 	_label(box, "Drag viewport to orbit • wheel to zoom")
-	for key in ["body", "head", "ears", "tail", "horns", "eyes", "feature"]:
+	for key in Definition.OPTIONS:
 		_label(box, key.capitalize())
 		var option := OptionButton.new()
-		for i in 4:
-			var names := ["None", "Spines", "Armour", "Leaf crest"] if key == "feature" else ["Style 1", "Style 2", "Style 3", "Style 4"]
-			option.add_item("None" if key == "horns" and i == 0 else names[i])
+		for title in Definition.OPTIONS[key]:
+			option.add_item(title)
 		box.add_child(option)
 		controls[key] = option
 		option.item_selected.connect(func(index: int):
