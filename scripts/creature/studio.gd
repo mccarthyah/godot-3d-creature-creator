@@ -70,9 +70,15 @@ func _unhandled_input(event: InputEvent) -> void:
 func _refresh() -> void:
 	creature.rebuild(design.values)
 	var kind := int(design.values.archetype)
-	for key in ["legs", "paws", "tail", "head", "snout", "markings"]:
+	for key in ["legs", "paws", "tail", "head", "snout", "markings", "wings", "ears", "mouth", "feature", "eyes", "body"]:
 		if controls.has(key):
 			var visible_for_kind: bool = kind == 0 or (kind == 1 and key not in ["paws", "markings"])
+			if key in ["ears", "mouth", "feature", "eyes", "body"]:
+				visible_for_kind = kind < 4
+			if kind >= 4:
+				visible_for_kind = key in ["snout"] or (kind != 6 and key in ["legs", "tail", "wings"])
+			if key == "wings":
+				visible_for_kind = kind in [4, 5]
 			controls[key].visible = visible_for_kind
 			control_labels[key].visible = visible_for_kind
 

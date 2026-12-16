@@ -11,6 +11,8 @@ var ground_height := 0.0
 var surface_style := 0
 var body_color := Color.WHITE
 var archetype := 0
+var wings: Array[Node3D] = []
+var segments: Array[Node3D] = []
 var arms: Array[Node3D] = []
 
 func part(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
@@ -51,7 +53,12 @@ func rebuild(p: Dictionary) -> void:
 	joints.clear()
 	knees.clear()
 	arms.clear()
+	wings.clear()
+	segments.clear()
 	archetype = int(p.get("archetype", 0))
+	if archetype >= 4:
+		_build_new(p)
+		return
 	if archetype != 0:
 		_build_alternate(p)
 		return
@@ -167,6 +174,9 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(body_root):
 		return
 	clock += delta
+	if archetype >= 4:
+		_animate_new()
+		return
 	if archetype != 0:
 		_animate_alternate()
 		return
@@ -328,3 +338,92 @@ func _animate_alternate() -> void:
 		body_root.position.y += absf(sin(clock * 3.0)) * 0.48
 	if motion == "Bite":
 		head_joint.rotation.x = sin(clock * 5.0) * 0.23
+
+
+func _build_new(p: Dictionary) -> void:
+	var primary: Color = p.primary
+	var secondary: Color = p.secondary
+	var accent: Color = p.accent
+	body_color = primary
+	surface_style = int(p.surface)
+	var length: float = p.length
+	var bulk: float = p.bulk
+	var leg: float = p.legs
+	ground_height = 0.28 if archetype == 6 else 0.72 * leg
+	body_root = pivot(self, Vector3(0, ground_height, 0))
+	if archetype == 6:
+		var parent: Node3D = body_root
+		for i in 10:
+			var joint := pivot(parent, Vector3(0, 0, -0.20 * length if i > 0 else 0.0))
+			segments.append(joint)
+			var radius := (0.29 - i * 0.022) * bulk
+			oval(joint, Vector3.ZERO, Vector3(radius, radius * 0.85, 0.23 * length), primary)
+			oval(joint, Vector3(0, -radius * 0.55, 0), Vector3(radius * 0.75, radius * 0.35, 0.18 * length), secondary)
+			parent = joint
+	else:
+		oval(body_root, Vector3.ZERO, Vector3(0.38 * bulk, 0.39, 0.58 * length), primary)
+		oval(body_root, Vector3(0, -0.17, 0.23), Vector3(0.29 * bulk, 0.25, 0.34), secondary)
+		for side in [-1.0, 1.0]:
+			for z in ([0.0] if archetype == 4 else [-0.34, 0.34]):
+				var hip := pivot(body_root, Vector3(side * 0.26 * bulk, -0.16, z * length))
+				joints.append(hip)
+				oval(hip, Vector3(0, -0.18 * leg, 0), Vector3(0.12, 0.25 * leg, 0.13), primary)
+				oval(hip, Vector3(0, -0.43 * leg, 0.09), Vector3(0.15, 0.10, 0.22), accent)
+			var wing := pivot(body_root, Vector3(side * 0.29 * bulk, 0.20, 0))
+			wings.append(wing)
+			var style := int(p.wings)
+			if style == 0:
+				for i in 5:
+					var feather := oval(wing, Vector3(side * (0.23 + i * 0.12), 0, -i * 0.095), Vector3(0.34, 0.065, 0.13), secondary if i % 2 == 0 else primary)
+					feather.rotation.y = side * (0.25 + i * 0.12)
+			else:
+				var mesh := SurfaceTool.new()
+				mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+				var points := [Vector3.ZERO, Vector3(side * 0.95, 0.18, -0.20), Vector3(side * 0.58, 0, -0.65), Vector3(side * 0.22, 0, -0.42)]
+				if style == 2:
+					points[1] *= 0.65
+				for index in [0, 1, 2, 0, 2, 3]:
+					mesh.add_vertex(points[index])
+				mesh.generate_normals()
+				var membrane := part(wing, mesh.commit(), Vector3.ZERO, Vector3.ONE, secondary)
+				var mat := membrane.material_override as StandardMaterial3D
+				mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+				for i in [1, 2, 3]:
+					var tip: Vector3 = points[i]
+					part(wing, MeshFactory.sweep(Vector3.ZERO, tip * 0.33, tip * 0.66, tip, Vector4(0.055, 0.045, 0.025, 0.005)), Vector3.ZERO, Vector3.ONE, primary)
+	head_joint = pivot(body_root, Vector3(0, 0.20 if archetype == 6 else 0.36, 0.20 if archetype == 6 else 0.40 * length))
+	head_joint.scale = Vector3.ONE * float(p.head_size)
+	oval(head_joint, Vector3.ZERO, Vector3(0.34, 0.30, 0.34), primary)
+	oval(head_joint, Vector3(0, -0.09, 0.28), Vector3(0.18, 0.11, 0.19 + 0.025 * int(p.snout)), secondary)
+	if archetype == 4:
+		part(head_joint, MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0, 0.10), Vector3(0, -0.03, 0.20), Vector3(0, -0.06, 0.28), Vector4(0.14, 0.11, 0.07, 0.005)), Vector3(0, -0.08, 0.28), Vector3.ONE, accent)
+	for side in [-1.0, 1.0]:
+		oval(head_joint, Vector3(side * 0.20, 0.10, 0.25), Vector3(0.105, 0.12, 0.07), Color.WHITE)
+		oval(head_joint, Vector3(side * 0.20, 0.10, 0.31), Vector3(0.065, 0.085, 0.025), p.eye_color)
+		oval(head_joint, Vector3(side * 0.20, 0.10, 0.33), Vector3(0.03, 0.05, 0.012), Color("18202c"))
+		if int(p.horns) > 0:
+			var horn := CylinderMesh.new()
+			horn.top_radius = 0.005
+			horn.bottom_radius = 0.075
+			horn.height = 0.14 + 0.07 * int(p.horns)
+			part(head_joint, horn, Vector3(side * 0.17, 0.32, -0.05), Vector3.ONE, accent)
+	tail_joint = pivot(body_root, Vector3(0, 0, -0.48 * length))
+	if archetype != 6:
+		var tl := 0.45 + 0.20 * int(p.tail)
+		part(tail_joint, MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0.06, -tl * 0.33), Vector3(0, 0.12, -tl * 0.66), Vector3(0, 0.20, -tl), Vector4(0.16, 0.12, 0.07, 0.005)), Vector3.ZERO, Vector3.ONE, primary)
+	_add_element(p)
+
+func _animate_new() -> void:
+	var moving := motion in ["Walk", "Run"]
+	var flying := motion == "Jump" and archetype != 6
+	var phase := clock * (8.0 if motion == "Run" else 4.5)
+	body_root.position.y = ground_height + (0.65 + sin(phase) * 0.08 if flying else sin(clock * 2.0) * 0.015)
+	for i in joints.size():
+		joints[i].rotation.x = sin(phase + i * PI) * 0.40 if moving else 0.0
+	for i in wings.size():
+		var side := -1.0 if i == 0 else 1.0
+		wings[i].rotation.z = side * (sin(clock * 9.0) * 0.65 if flying else -0.45 + sin(clock * 2.0) * 0.04)
+	for i in segments.size():
+		segments[i].rotation.y = sin(phase - i * 0.65) * (0.22 if moving else 0.035)
+	head_joint.rotation.x = sin(clock * 5.0) * 0.22 if motion == "Bite" else 0.0
+	tail_joint.rotation.y = sin(clock * 3.0) * 0.20

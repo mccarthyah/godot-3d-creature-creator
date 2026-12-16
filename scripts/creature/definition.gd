@@ -1,8 +1,9 @@
 extends RefCounted
 
 const OPTIONS := {
- "archetype": ["Quadruped", "Biped", "Blob", "Floating"],
+ "archetype": ["Quadruped", "Biped", "Blob", "Floating", "Avian", "Dragon", "Serpentine"],
  "element": ["Neutral", "Fire", "Water", "Nature", "Electric", "Ice", "Earth", "Shadow", "Light", "Crystal", "Poison"],
+ "wings": ["Feathered", "Membrane", "Fin"],
  "surface": ["Matte", "Glossy", "Metallic", "Luminous"],
  "body": ["Slender", "Balanced", "Compact", "Heavy"],
  "head": ["Round", "Broad", "Fox", "Wolf"],
@@ -17,7 +18,7 @@ const OPTIONS := {
  "paws": ["Classic", "Round", "Clawed", "Hooves"]
 }
 
-var values: Dictionary = {"archetype": 0,"element": 0, "surface": 0,"snout": 0, "mouth": 0, "markings": 0, "paws": 0, "feature": 0, "body": 0, "head": 0, "ears": 0, "tail": 0, "horns": 0, "eyes": 0, "length": 1.0, "bulk": 1.0, "head_size": 1.0, "legs": 1.0, "primary": Color("d77b43"), "secondary": Color("ffe0a5"), "accent": Color("713d58"), "eye_color": Color("58d9c4")}
+var values: Dictionary = {"wings": 0, "archetype": 0,"element": 0, "surface": 0,"snout": 0, "mouth": 0, "markings": 0, "paws": 0, "feature": 0, "body": 0, "head": 0, "ears": 0, "tail": 0, "horns": 0, "eyes": 0, "length": 1.0, "bulk": 1.0, "head_size": 1.0, "legs": 1.0, "primary": Color("d77b43"), "secondary": Color("ffe0a5"), "accent": Color("713d58"), "eye_color": Color("58d9c4")}
 
 func randomize_design(seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
