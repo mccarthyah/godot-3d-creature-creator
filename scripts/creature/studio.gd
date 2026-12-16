@@ -80,6 +80,7 @@ func _refresh() -> void:
 			clips.append("Fly")
 		elif kind == 6:
 			clips = ["Idle", "Slither", "Bite"]
+		clips.append_array(["Attack", "Damage", "Faint"])
 		for clip in clips:
 			animations.add_item(clip)
 		animations.select(0)
@@ -161,6 +162,14 @@ func _build_ui() -> void:
 		animations.add_item(clip)
 	box.add_child(animations)
 	animations.item_selected.connect(func(index: int): creature.motion = animations.get_item_text(index))
+	_label(box, "Animation speed")
+	var playback := HSlider.new()
+	playback.min_value = 0.25
+	playback.max_value = 2.0
+	playback.step = 0.05
+	playback.value = 1.0
+	box.add_child(playback)
+	playback.value_changed.connect(func(value: float): creature.playback_speed = value)
 	_label(box, "Random seed")
 	seed_box = SpinBox.new()
 	seed_box.max_value = 2147483647

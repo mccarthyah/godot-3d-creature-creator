@@ -7,6 +7,13 @@ var head_joint: Node3D
 var body_root: Node3D
 var motion := "Idle"
 var clock := 0.0
+var playback_speed := 1.0
+var eyes_nodes: Array[Node3D] = []
+var ears_nodes: Array[Node3D] = []
+var ear_rest: Array[float] = []
+var previous_motion := "Idle"
+var transition := 1.0
+var pose_start: Dictionary = {}
 var ground_height := 0.0
 var surface_style := 0
 var body_color := Color.WHITE
@@ -51,6 +58,12 @@ func rebuild(p: Dictionary) -> void:
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
+	eyes_nodes.clear()
+	ears_nodes.clear()
+	ear_rest.clear()
+	pose_start.clear()
+	transition = 1.0
+	previous_motion = motion
 	joints.clear()
 	knees.clear()
 	arms.clear()
@@ -150,6 +163,7 @@ func rebuild(p: Dictionary) -> void:
 				oval(body_root, Vector3(side * w * 0.94, 0.08, (i - 1) * 0.23 * length), Vector3(0.035, 0.075, 0.08), accent)
 	for side in [-1.0, 1.0]:
 		var eye := pivot(head_joint, Vector3(side * 0.255, 0.20, 0.39))
+		eyes_nodes.append(eye)
 		eye.scale = Vector3.ONE * eye_scale
 		eye.rotation.y = side * 0.45
 		oval(eye, Vector3.ZERO, Vector3(0.12, 0.145 - 0.015 * int(p.eyes), 0.065), Color("fff8eb"))
@@ -158,6 +172,8 @@ func rebuild(p: Dictionary) -> void:
 		oval(eye, Vector3(-0.02, 0.038, 0.094), Vector3(0.022, 0.022, 0.009), Color.WHITE)
 		var ear := pivot(head_joint, Vector3(side * 0.29, 0.39, 0.04))
 		ear.rotation.z = -side * (0.30 + 0.19 * int(p.ears))
+		ears_nodes.append(ear)
+		ear_rest.append(ear.rotation.z)
 		var eh := 0.18 + 0.065 * int(p.ears)
 		var ear_mesh := MeshFactory.sweep(Vector3.ZERO, Vector3(0, eh * 0.5, 0), Vector3(0, eh, 0), Vector3(0, eh * 1.65, 0.02), Vector4(0.10, 0.20, 0.12, 0.008 if int(p.ears) > 1 else 0.055), 0.55)
 		part(ear, ear_mesh, Vector3.ZERO, Vector3.ONE, primary)
@@ -174,6 +190,60 @@ func rebuild(p: Dictionary) -> void:
 	_add_element(p)
 
 func _process(delta: float) -> void:
+	if not is_instance_valid(body_root):
+		return
+	var nodes: Array[Node3D] = [body_root, head_joint, tail_joint]
+	nodes.append_array(joints)
+	nodes.append_array(knees)
+	nodes.append_array(arms)
+	nodes.append_array(wings)
+	nodes.append_array(segments)
+	if motion != previous_motion:
+		pose_start.clear()
+		for node in nodes:
+			pose_start[node] = node.transform
+		transition = 0.0
+		previous_motion = motion
+		clock = 0.0
+	var dt := delta * playback_speed
+	# Reset channels that some clips do not animate.
+	body_root.position.z = 0.0
+	body_root.rotation = Vector3.ZERO
+	body_root.scale = Vector3.ONE
+	head_joint.rotation = Vector3.ZERO
+	_animate_pose(dt)
+	var pulse := sin(clock * 5.0)
+	match motion:
+		"Attack":
+			body_root.position.z = 0.22 * maxf(0.0, pulse)
+			head_joint.rotation.x = -0.30 * maxf(0.0, pulse)
+		"Damage":
+			body_root.rotation.z = sin(clock * 16.0) * 0.13 * maxf(0.0, pulse)
+			body_root.position.z = -0.12 * maxf(0.0, pulse)
+		"Faint":
+			var fall := smoothstep(0.0, 1.0, minf(clock, 1.0))
+			body_root.rotation.z = fall * 1.15
+			body_root.position.y = lerpf(ground_height, ground_height * 0.48, fall)
+		_:
+			body_root.position.z = 0.0
+	if motion == "Faint":
+		body_root.position.z = 0.0
+	var blink := 1.0 - 0.94 * exp(-pow((fmod(clock + 1.2, 3.8) - 1.9) / 0.085, 2.0))
+	for eye in eyes_nodes:
+		eye.scale = Vector3(eye_scale, eye_scale * (0.06 if motion == "Faint" and clock > 1.0 else blink), eye_scale)
+	for i in ears_nodes.size():
+		ears_nodes[i].rotation.z = ear_rest[i] + sin(clock * 3.0 + i * PI) * 0.055
+	transition = minf(1.0, transition + delta / 0.28)
+	if transition < 1.0:
+		var weight := smoothstep(0.0, 1.0, transition)
+		for node in nodes:
+			if pose_start.has(node):
+				var start: Transform3D = pose_start[node]
+				node.transform = start.interpolate_with(node.transform, weight)
+	else:
+		pose_start.clear()
+
+func _animate_pose(delta: float) -> void:
 	if not is_instance_valid(body_root):
 		return
 	clock += delta
@@ -288,6 +358,7 @@ func _build_alternate(p: Dictionary) -> void:
 		oval(head_joint, Vector3(0, -0.02, 0.31), Vector3(0.23, 0.15, 0.15 + 0.04 * int(p.snout)), secondary)
 	for side in [-1.0, 1.0]:
 		var eye := pivot(head_joint, Vector3(side * 0.19, 0.14, 0.29 if archetype == 1 else 0.17))
+		eyes_nodes.append(eye)
 		eye.scale = Vector3.ONE * eye_scale
 		oval(eye, Vector3.ZERO, Vector3(0.12, 0.15 - 0.015 * int(p.eyes), 0.07), Color("fff8eb"))
 		oval(eye, Vector3(0, 0, 0.06), Vector3(0.078, 0.10, 0.035), p.eye_color)
@@ -296,6 +367,8 @@ func _build_alternate(p: Dictionary) -> void:
 		if archetype == 1 or int(p.ears) > 0:
 			var ear := oval(head_joint, Vector3(side * 0.28, 0.38, -0.04), Vector3(0.10, 0.14 + 0.06 * int(p.ears), 0.10), primary)
 			ear.rotation.z = -side * 0.45
+			ears_nodes.append(ear)
+			ear_rest.append(ear.rotation.z)
 		if int(p.horns) > 0:
 			var horn := CylinderMesh.new()
 			horn.top_radius = 0.005
@@ -372,7 +445,10 @@ func _build_new(p: Dictionary) -> void:
 				var hip := pivot(body_root, Vector3(side * 0.26 * bulk, -0.16, z * length))
 				joints.append(hip)
 				oval(hip, Vector3(0, -0.18 * leg, 0), Vector3(0.12, 0.25 * leg, 0.13), primary)
-				oval(hip, Vector3(0, -0.43 * leg, 0.09), Vector3(0.15, 0.10, 0.22), accent)
+				var knee := pivot(hip, Vector3(0, -0.28 * leg, 0))
+				knees.append(knee)
+				oval(knee, Vector3(0, -0.07 * leg, 0), Vector3(0.105, 0.16 * leg, 0.12), primary)
+				oval(knee, Vector3(0, -0.15 * leg, 0.09), Vector3(0.15, 0.10, 0.22), accent)
 			var wing := pivot(body_root, Vector3(side * 0.29 * bulk, 0.20, 0))
 			wings.append(wing)
 			wing.scale = Vector3(float(p.wing_span), 1.0, float(p.wing_chord))
@@ -404,6 +480,7 @@ func _build_new(p: Dictionary) -> void:
 		part(head_joint, MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0, 0.10), Vector3(0, -0.03, 0.20), Vector3(0, -0.06, 0.28), Vector4(0.14, 0.11, 0.07, 0.005)), Vector3(0, -0.08, 0.28), Vector3.ONE, accent)
 	for side in [-1.0, 1.0]:
 		var eye := pivot(head_joint, Vector3(side * 0.20, 0.10, 0.25))
+		eyes_nodes.append(eye)
 		eye.scale = Vector3.ONE * eye_scale
 		eye.rotation.y = side * 0.35
 		oval(eye, Vector3.ZERO, Vector3(0.105, 0.12 - 0.012 * int(p.eyes), 0.07), Color.WHITE)
@@ -428,7 +505,10 @@ func _animate_new() -> void:
 	var phase := clock * (8.0 if motion == "Run" else 4.5)
 	body_root.position.y = ground_height + (0.65 + sin(phase) * 0.08 if flying else sin(clock * 2.0) * 0.015)
 	for i in joints.size():
-		joints[i].rotation.x = sin(phase + i * PI) * 0.40 if moving else 0.0
+		var offset := PI if (i in [1, 2] if archetype == 5 else i == 1) else 0.0
+		joints[i].rotation.x = sin(phase + offset) * 0.40 if moving else 0.0
+		if i < knees.size():
+			knees[i].rotation.x = maxf(0.0, -sin(phase + offset)) * 0.45 if moving else 0.0
 	for i in wings.size():
 		var side := -1.0 if i == 0 else 1.0
 		wings[i].rotation.z = side * (sin(clock * 9.0) * 0.65 if flying else -0.45 + sin(clock * 2.0) * 0.04)
