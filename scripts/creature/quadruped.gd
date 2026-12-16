@@ -14,6 +14,7 @@ var archetype := 0
 var wings: Array[Node3D] = []
 var segments: Array[Node3D] = []
 var arms: Array[Node3D] = []
+var eye_scale := 1.0
 
 func part(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
 	var item := MeshInstance3D.new()
@@ -56,6 +57,7 @@ func rebuild(p: Dictionary) -> void:
 	wings.clear()
 	segments.clear()
 	archetype = int(p.get("archetype", 0))
+	eye_scale = float(p.get("eye_size", 1.0))
 	if archetype >= 4:
 		_build_new(p)
 		return
@@ -117,7 +119,7 @@ func rebuild(p: Dictionary) -> void:
 						oval(knee, paw_pos + Vector3(toe * 0.09 * bulk, -0.025, 0.20), Vector3(0.035, 0.045, 0.085), accent)
 	head_joint = pivot(body_root, Vector3(0, 0.36, 0.59 * length))
 	head_joint.scale = Vector3.ONE * hs
-	oval(head_joint, Vector3(0, 0.13, 0.12), Vector3(0.40 + 0.035 * int(p.head), 0.38, 0.38), primary)
+	oval(head_joint, Vector3(0, 0.13, 0.12), Vector3(0.43, 0.38, 0.38) * _head_shape(int(p.head)), primary)
 	var snout := int(p.get("snout", 0))
 	var muzzle_depth: float = [0.23 + 0.045 * int(p.head), 0.15, 0.39, 0.25, 0.28][snout]
 	var muzzle_width: float = [0.27, 0.20, 0.20, 0.34, 0.18][snout]
@@ -148,6 +150,7 @@ func rebuild(p: Dictionary) -> void:
 				oval(body_root, Vector3(side * w * 0.94, 0.08, (i - 1) * 0.23 * length), Vector3(0.035, 0.075, 0.08), accent)
 	for side in [-1.0, 1.0]:
 		var eye := pivot(head_joint, Vector3(side * 0.255, 0.20, 0.39))
+		eye.scale = Vector3.ONE * eye_scale
 		eye.rotation.y = side * 0.45
 		oval(eye, Vector3.ZERO, Vector3(0.12, 0.145 - 0.015 * int(p.eyes), 0.065), Color("fff8eb"))
 		oval(eye, Vector3(0, 0, 0.052), Vector3(0.079, 0.103, 0.035), p.eye_color)
@@ -181,7 +184,7 @@ func _process(delta: float) -> void:
 		_animate_alternate()
 		return
 	var speed := 8.0 if motion == "Run" else 4.5
-	var moving := motion in ["Walk", "Run"]
+	var moving := motion in ["Walk", "Run", "Slither"]
 	var phase := clock * speed
 	body_root.position.y = ground_height + (absf(sin(phase)) * 0.055 if moving else sin(clock * 2.0) * 0.018)
 	for i in joints.size():
@@ -281,10 +284,11 @@ func _build_alternate(p: Dictionary) -> void:
 	head_joint = pivot(body_root, Vector3(0, 0.47 if archetype == 1 else 0.12, 0.14 if archetype == 1 else 0.32))
 	head_joint.scale = Vector3.ONE * float(p.head_size)
 	if archetype == 1:
-		oval(head_joint, Vector3(0, 0.12, 0), Vector3(0.38 + 0.035 * int(p.head), 0.35, 0.38), primary)
+		oval(head_joint, Vector3(0, 0.12, 0), Vector3(0.40, 0.35, 0.38) * _head_shape(int(p.head)), primary)
 		oval(head_joint, Vector3(0, -0.02, 0.31), Vector3(0.23, 0.15, 0.15 + 0.04 * int(p.snout)), secondary)
 	for side in [-1.0, 1.0]:
 		var eye := pivot(head_joint, Vector3(side * 0.19, 0.14, 0.29 if archetype == 1 else 0.17))
+		eye.scale = Vector3.ONE * eye_scale
 		oval(eye, Vector3.ZERO, Vector3(0.12, 0.15 - 0.015 * int(p.eyes), 0.07), Color("fff8eb"))
 		oval(eye, Vector3(0, 0, 0.06), Vector3(0.078, 0.10, 0.035), p.eye_color)
 		oval(eye, Vector3(0, 0, 0.087), Vector3(0.04, 0.065, 0.018), Color("18202c"))
@@ -312,7 +316,7 @@ func _build_alternate(p: Dictionary) -> void:
 	_add_element(p)
 
 func _animate_alternate() -> void:
-	var moving := motion in ["Walk", "Run"]
+	var moving := motion in ["Walk", "Run", "Slither"]
 	var phase := clock * (8.0 if motion == "Run" else 4.5)
 	body_root.scale = Vector3.ONE
 	body_root.position.y = ground_height + sin(clock * 2.0) * 0.025
@@ -371,6 +375,7 @@ func _build_new(p: Dictionary) -> void:
 				oval(hip, Vector3(0, -0.43 * leg, 0.09), Vector3(0.15, 0.10, 0.22), accent)
 			var wing := pivot(body_root, Vector3(side * 0.29 * bulk, 0.20, 0))
 			wings.append(wing)
+			wing.scale = Vector3(float(p.wing_span), 1.0, float(p.wing_chord))
 			var style := int(p.wings)
 			if style == 0:
 				for i in 5:
@@ -393,14 +398,18 @@ func _build_new(p: Dictionary) -> void:
 					part(wing, MeshFactory.sweep(Vector3.ZERO, tip * 0.33, tip * 0.66, tip, Vector4(0.055, 0.045, 0.025, 0.005)), Vector3.ZERO, Vector3.ONE, primary)
 	head_joint = pivot(body_root, Vector3(0, 0.20 if archetype == 6 else 0.36, 0.20 if archetype == 6 else 0.40 * length))
 	head_joint.scale = Vector3.ONE * float(p.head_size)
-	oval(head_joint, Vector3.ZERO, Vector3(0.34, 0.30, 0.34), primary)
+	oval(head_joint, Vector3.ZERO, Vector3(0.34, 0.30, 0.34) * _head_shape(int(p.head)), primary)
 	oval(head_joint, Vector3(0, -0.09, 0.28), Vector3(0.18, 0.11, 0.19 + 0.025 * int(p.snout)), secondary)
 	if archetype == 4:
 		part(head_joint, MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0, 0.10), Vector3(0, -0.03, 0.20), Vector3(0, -0.06, 0.28), Vector4(0.14, 0.11, 0.07, 0.005)), Vector3(0, -0.08, 0.28), Vector3.ONE, accent)
 	for side in [-1.0, 1.0]:
-		oval(head_joint, Vector3(side * 0.20, 0.10, 0.25), Vector3(0.105, 0.12, 0.07), Color.WHITE)
-		oval(head_joint, Vector3(side * 0.20, 0.10, 0.31), Vector3(0.065, 0.085, 0.025), p.eye_color)
-		oval(head_joint, Vector3(side * 0.20, 0.10, 0.33), Vector3(0.03, 0.05, 0.012), Color("18202c"))
+		var eye := pivot(head_joint, Vector3(side * 0.20, 0.10, 0.25))
+		eye.scale = Vector3.ONE * eye_scale
+		eye.rotation.y = side * 0.35
+		oval(eye, Vector3.ZERO, Vector3(0.105, 0.12 - 0.012 * int(p.eyes), 0.07), Color.WHITE)
+		oval(eye, Vector3(0, 0, 0.06), Vector3(0.065, 0.085, 0.025), p.eye_color)
+		oval(eye, Vector3(0, 0, 0.08), Vector3(0.03, 0.05, 0.012), Color("18202c"))
+		oval(eye, Vector3(-0.018, 0.027, 0.09), Vector3(0.014, 0.014, 0.008), Color.WHITE)
 		if int(p.horns) > 0:
 			var horn := CylinderMesh.new()
 			horn.top_radius = 0.005
@@ -414,8 +423,8 @@ func _build_new(p: Dictionary) -> void:
 	_add_element(p)
 
 func _animate_new() -> void:
-	var moving := motion in ["Walk", "Run"]
-	var flying := motion == "Jump" and archetype != 6
+	var moving := motion in ["Walk", "Run", "Slither"]
+	var flying := motion in ["Jump", "Fly"] and archetype != 6
 	var phase := clock * (8.0 if motion == "Run" else 4.5)
 	body_root.position.y = ground_height + (0.65 + sin(phase) * 0.08 if flying else sin(clock * 2.0) * 0.015)
 	for i in joints.size():
@@ -427,3 +436,10 @@ func _animate_new() -> void:
 		segments[i].rotation.y = sin(phase - i * 0.65) * (0.22 if moving else 0.035)
 	head_joint.rotation.x = sin(clock * 5.0) * 0.22 if motion == "Bite" else 0.0
 	tail_joint.rotation.y = sin(clock * 3.0) * 0.20
+
+func _head_shape(style: int) -> Vector3:
+	match style:
+		1: return Vector3(1.12, 0.88, 1.0)
+		2: return Vector3(0.90, 1.0, 1.08)
+		3: return Vector3(0.95, 0.92, 1.18)
+	return Vector3.ONE

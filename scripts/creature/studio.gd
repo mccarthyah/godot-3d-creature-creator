@@ -12,6 +12,8 @@ var pitch := 0.22
 var distance := 5.8
 var dragging := false
 var seed_box: SpinBox
+var animations: OptionButton
+var last_kind := -1
 
 func _ready() -> void:
 	var env := Environment.new()
@@ -70,14 +72,26 @@ func _unhandled_input(event: InputEvent) -> void:
 func _refresh() -> void:
 	creature.rebuild(design.values)
 	var kind := int(design.values.archetype)
-	for key in ["legs", "paws", "tail", "head", "snout", "markings", "wings", "ears", "mouth", "feature", "eyes", "body"]:
+	if kind != last_kind:
+		last_kind = kind
+		animations.clear()
+		var clips: Array[String] = ["Idle", "Walk", "Run", "Jump", "Bite"]
+		if kind in [4, 5]:
+			clips.append("Fly")
+		elif kind == 6:
+			clips = ["Idle", "Slither", "Bite"]
+		for clip in clips:
+			animations.add_item(clip)
+		animations.select(0)
+		creature.motion = "Idle"
+	for key in ["legs", "paws", "tail", "head", "snout", "markings", "wings", "ears", "mouth", "feature", "eyes", "body", "wing_span", "wing_chord"]:
 		if controls.has(key):
 			var visible_for_kind: bool = kind == 0 or (kind == 1 and key not in ["paws", "markings"])
 			if key in ["ears", "mouth", "feature", "eyes", "body"]:
 				visible_for_kind = kind < 4
 			if kind >= 4:
-				visible_for_kind = key in ["snout"] or (kind != 6 and key in ["legs", "tail", "wings"])
-			if key == "wings":
+				visible_for_kind = key in ["snout", "head", "eyes"] or (kind != 6 and key in ["legs", "tail", "wings"])
+			if key in ["wings", "wing_span", "wing_chord"]:
 				visible_for_kind = kind in [4, 5]
 			controls[key].visible = visible_for_kind
 			control_labels[key].visible = visible_for_kind
@@ -119,7 +133,7 @@ func _build_ui() -> void:
 			else:
 				design.values[key] = index
 				_refresh())
-	for key in ["length", "bulk", "head_size", "legs"]:
+	for key in ["length", "bulk", "head_size", "legs", "wing_span", "wing_chord", "eye_size"]:
 		control_labels[key] = _label(box, key.capitalize())
 		var slider := HSlider.new()
 		slider.min_value = 0.7
@@ -142,7 +156,7 @@ func _build_ui() -> void:
 			design.values[key] = value
 			_refresh())
 	_label(box, "Animation preview")
-	var animations := OptionButton.new()
+	animations = OptionButton.new()
 	for clip in ["Idle", "Walk", "Run", "Jump", "Bite"]:
 		animations.add_item(clip)
 	box.add_child(animations)

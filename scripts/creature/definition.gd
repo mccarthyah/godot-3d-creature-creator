@@ -18,14 +18,14 @@ const OPTIONS := {
  "paws": ["Classic", "Round", "Clawed", "Hooves"]
 }
 
-var values: Dictionary = {"wings": 0, "archetype": 0,"element": 0, "surface": 0,"snout": 0, "mouth": 0, "markings": 0, "paws": 0, "feature": 0, "body": 0, "head": 0, "ears": 0, "tail": 0, "horns": 0, "eyes": 0, "length": 1.0, "bulk": 1.0, "head_size": 1.0, "legs": 1.0, "primary": Color("d77b43"), "secondary": Color("ffe0a5"), "accent": Color("713d58"), "eye_color": Color("58d9c4")}
+var values: Dictionary = {"wing_span": 1.0, "wing_chord": 1.0, "eye_size": 1.0, "wings": 0, "archetype": 0,"element": 0, "surface": 0,"snout": 0, "mouth": 0, "markings": 0, "paws": 0, "feature": 0, "body": 0, "head": 0, "ears": 0, "tail": 0, "horns": 0, "eyes": 0, "length": 1.0, "bulk": 1.0, "head_size": 1.0, "legs": 1.0, "primary": Color("d77b43"), "secondary": Color("ffe0a5"), "accent": Color("713d58"), "eye_color": Color("58d9c4")}
 
 func randomize_design(seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	for key in OPTIONS:
 		values[key] = rng.randi_range(0, OPTIONS[key].size() - 1)
-	for key in ["length", "bulk", "head_size", "legs"]:
+	for key in ["length", "bulk", "head_size", "legs", "wing_span", "wing_chord", "eye_size"]:
 		values[key] = rng.randf_range(0.8, 1.25)
 	var hue := rng.randf()
 	values.primary = Color.from_hsv(hue, 0.65, 0.85)
@@ -79,6 +79,8 @@ func load_design() -> Error:
 	if not parsed is Dictionary:
 		return ERR_INVALID_DATA
 	var next := values.duplicate()
+	for key in ["wing_span", "wing_chord", "eye_size"]:
+		next[key] = 1.0
 	next.archetype = 0
 	for key in values:
 		if not parsed.has(key):
