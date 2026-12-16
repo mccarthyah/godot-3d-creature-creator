@@ -10,7 +10,7 @@ func _run() -> void:
 	var creature := Builder.new()
 	root.add_child(creature)
 	creature.set_process(false)
-	for kind in range(7):
+	for kind in range(10):
 		design.values.archetype = kind
 		creature.rebuild(design.values)
 		var clips: Array[String] = ["Idle", "Attack", "Damage", "Faint", "Bite"]
@@ -18,7 +18,9 @@ func _run() -> void:
 			clips.append("Slither")
 		else:
 			clips.append_array(["Walk", "Run", "Jump"])
-		if kind in [4, 5]:
+		if kind == 7:
+			clips.append("Swim")
+		if kind in [4, 5, 8]:
 			clips.append("Fly")
 		for clip in clips:
 			creature.sample_export_pose(clip, creature.export_duration(clip))

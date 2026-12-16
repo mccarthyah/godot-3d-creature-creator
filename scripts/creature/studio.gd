@@ -95,8 +95,10 @@ func _refresh() -> void:
 		last_kind = kind
 		animations.clear()
 		var clips: Array[String] = ["Idle", "Walk", "Run", "Jump", "Bite"]
-		if kind in [4, 5]:
+		if kind in [4, 5, 8]:
 			clips.append("Fly")
+		elif kind == 7:
+			clips = ["Idle", "Walk", "Swim", "Bite"]
 		elif kind == 6:
 			clips = ["Idle", "Slither", "Bite"]
 		clips.append_array(["Attack", "Damage", "Faint"])
@@ -122,6 +124,8 @@ func _refresh() -> void:
 				visible_for_kind = kind in [0, 5]
 			if key in ["wings", "wing_span", "wing_chord"]:
 				visible_for_kind = kind in [4, 5]
+			if kind >= 7:
+				visible_for_kind = key in ["head", "snout", "eyes", "mouth"] or (kind == 7 and key == "tail") or (kind in [8, 9] and key == "legs") or (kind in [7, 8] and key in ["wing_span", "wing_chord"])
 			controls[key].visible = visible_for_kind
 			control_labels[key].visible = visible_for_kind
 
@@ -268,7 +272,7 @@ func _build_ui() -> void:
 	box.move_child(lock_grid, box.get_child_count() - 1)
 	_label(box, "Creature presets")
 	var presets := OptionButton.new()
-	for title in ["Ember fox", "Storm wolf", "Moon cat", "Stone bear", "Forest reptile", "Ember imp", "Aqua slime", "Moon spirit", "Storm bird", "Crystal dragon", "Forest serpent"]:
+	for title in ["Ember fox", "Storm wolf", "Moon cat", "Stone bear", "Forest reptile", "Ember imp", "Aqua slime", "Moon spirit", "Storm bird", "Crystal dragon", "Forest serpent", "Reef swimmer", "Jade beetle", "Bloom guardian"]:
 		presets.add_item(title)
 	box.add_child(presets)
 	var apply := Button.new()

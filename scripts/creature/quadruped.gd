@@ -11,7 +11,7 @@ signal returned_to_base(clip: String)
 var base_motion := "Idle"
 var returning_to_base := false
 
-const CLIP_LENGTHS := {"Walk": TAU / 4.5 * 2.0, "Run": TAU / 8.0 * 3.0, "Jump": PI / 3.0, "Bite": TAU / 5.0, "Fly": 2.8, "Slither": TAU / 4.5 * 2.0, "Attack": PI / 5.0, "Damage": PI / 5.0, "Faint": 1.8}
+const CLIP_LENGTHS := {"Walk": TAU / 4.5 * 2.0, "Run": TAU / 8.0 * 3.0, "Jump": PI / 3.0, "Bite": TAU / 5.0, "Fly": 2.8, "Swim": TAU / 4.5 * 2.0, "Slither": TAU / 4.5 * 2.0, "Attack": PI / 5.0, "Damage": PI / 5.0, "Faint": 1.8}
 var motion := "Idle"
 var restart_requested := false
 var blink_clock := 0.0
@@ -96,6 +96,9 @@ func rebuild(p: Dictionary) -> void:
 	segments.clear()
 	archetype = int(p.get("archetype", 0))
 	eye_scale = float(p.get("eye_size", 1.0))
+	if archetype >= 7:
+		_build_special(p)
+		return
 	if archetype >= 4:
 		_build_new(p)
 		return
@@ -290,6 +293,9 @@ func _animate_pose(delta: float) -> void:
 	if not is_instance_valid(body_root):
 		return
 	clock += delta
+	if archetype >= 7:
+		_animate_special()
+		return
 	if archetype >= 4:
 		_animate_new()
 		return
@@ -673,3 +679,103 @@ func sample_export_pose(clip: String, seconds: float) -> void:
 	export_sampling = true
 	_process(0.0)
 	export_sampling = false
+
+
+func _build_special(p: Dictionary) -> void:
+	var primary: Color = p.primary
+	var secondary: Color = p.secondary
+	var accent: Color = p.accent
+	var length: float = p.length
+	var bulk: float = p.bulk
+	var leg: float = p.legs
+	body_color = primary
+	surface_style = int(p.surface)
+	ground_height = 0.85 if archetype == 7 else 0.60 * leg
+	body_root = pivot(self, Vector3(0, ground_height, 0))
+	tail_joint = pivot(body_root, Vector3(0, 0, -0.48 * length))
+	if archetype == 7:
+		oval(body_root, Vector3.ZERO, Vector3(0.29 * bulk, 0.43 * bulk, 0.67 * length), primary)
+		oval(body_root, Vector3(0, -0.24, 0.06), Vector3(0.23 * bulk, 0.22, 0.48 * length), secondary)
+		var tl := 0.32 + 0.12 * int(p.tail)
+		oval(tail_joint, Vector3(0, 0, -tl * 0.45), Vector3(0.13, 0.18, tl * 0.65), primary)
+		for side in [-1.0, 1.0]:
+			var fin := oval(tail_joint, Vector3(0, side * 0.17, -tl), Vector3(0.055, 0.26, 0.20), accent)
+			fin.rotation.x = side * 0.55
+			var wing := pivot(body_root, Vector3(side * 0.23 * bulk, -0.08, 0.08))
+			wings.append(wing)
+			oval(wing, Vector3(side * 0.20, 0, -0.12), Vector3(0.28 * float(p.wing_span), 0.055, 0.19 * float(p.wing_chord)), accent)
+		oval(body_root, Vector3(0, 0.36, -0.10), Vector3(0.055, 0.24, 0.22), accent)
+	elif archetype == 8:
+		oval(body_root, Vector3(0, 0, -0.42 * length), Vector3(0.35 * bulk, 0.31, 0.49 * length), primary)
+		oval(body_root, Vector3(0, 0, 0.12), Vector3(0.25 * bulk, 0.25, 0.32), secondary)
+		for i in 3:
+			oval(body_root, Vector3(0, 0.22, (-0.18 - i * 0.19) * length), Vector3(0.29 * bulk, 0.13, 0.11), accent)
+		for side in [-1.0, 1.0]:
+			for i in 3:
+				var hip := pivot(body_root, Vector3(side * 0.20 * bulk, -0.06, (0.24 - i * 0.24) * length))
+				joints.append(hip)
+				oval(hip, Vector3(side * 0.17, -0.04, 0), Vector3(0.22, 0.075, 0.075), primary)
+				var knee := pivot(hip, Vector3(side * 0.34, -0.05, 0))
+				knees.append(knee)
+				oval(knee, Vector3(side * 0.08, -0.22 * leg, 0), Vector3(0.08, 0.28 * leg, 0.075), accent)
+			var wing := pivot(body_root, Vector3(side * 0.16, 0.22, -0.16))
+			wings.append(wing)
+			oval(wing, Vector3(side * 0.27, 0, -0.22), Vector3(0.35 * float(p.wing_span), 0.045, 0.32 * float(p.wing_chord)), secondary)
+	else:
+		oval(body_root, Vector3.ZERO, Vector3(0.35 * bulk, 0.48 * length, 0.32 * bulk), primary)
+		for side in [-1.0, 1.0]:
+			var arm := pivot(body_root, Vector3(side * 0.25, 0.14, 0))
+			arms.append(arm)
+			oval(arm, Vector3(side * 0.20, -0.10, 0), Vector3(0.29, 0.09, 0.16), secondary)
+			for z in [-0.18, 0.18]:
+				var hip := pivot(body_root, Vector3(side * 0.16, -0.25, z))
+				joints.append(hip)
+				oval(hip, Vector3(side * 0.08, -0.16 * leg, 0.08), Vector3(0.12, 0.23 * leg, 0.19), accent)
+	head_joint = pivot(body_root, Vector3(0, 0.40 if archetype == 9 else 0.06, 0.39 * length if archetype != 9 else 0.10))
+	head_joint.scale = Vector3.ONE * float(p.head_size)
+	oval(head_joint, Vector3.ZERO, Vector3(0.30, 0.28, 0.30) * _head_shape(int(p.head)), primary)
+	oval(head_joint, Vector3(0, -0.09, 0.23), Vector3(0.16, 0.10, 0.12 + 0.025 * int(p.snout)), secondary)
+	_build_jaw(Vector3(0, -0.14, 0.18), 0.13, 0.14, secondary, int(p.mouth))
+	for side in [-1.0, 1.0]:
+		var eye := pivot(head_joint, Vector3(side * 0.19, 0.09, 0.23))
+		eyes_nodes.append(eye)
+		eye.rotation.y = side * 0.4
+		oval(eye, Vector3.ZERO, Vector3(0.10, 0.11 - 0.012 * int(p.eyes), 0.07), Color.WHITE)
+		oval(eye, Vector3(0, 0, 0.06), Vector3(0.065, 0.075, 0.025), p.eye_color)
+		oval(eye, Vector3(0, 0, 0.08), Vector3(0.03, 0.045, 0.012), Color("18202c"))
+		_build_brow(eye, primary, side)
+		_build_horn(head_joint, int(p.horns), side, Vector3(side * 0.15, 0.26, 0), accent)
+		if archetype == 8:
+			part(head_joint, MeshFactory.sweep(Vector3.ZERO, Vector3(side * 0.06, 0.15, 0), Vector3(side * 0.14, 0.27, 0.05), Vector3(side * 0.20, 0.34, 0.10), Vector4(0.035, 0.025, 0.018, 0.008)), Vector3(side * 0.13, 0.20, 0.04), Vector3.ONE, accent)
+	if archetype == 9:
+		for i in 7:
+			var petal := pivot(head_joint, Vector3.ZERO)
+			petal.rotation.z = TAU * float(i) / 7.0
+			oval(petal, Vector3(0, 0.34, -0.06), Vector3(0.15, 0.25, 0.08), accent)
+	_add_extra_markings(p)
+	_add_element(p)
+
+func _animate_special() -> void:
+	var moving := motion in ["Walk", "Run", "Swim"]
+	var phase := clock * (8.0 if motion == "Run" else 4.5)
+	body_root.position.y = ground_height + sin(clock * 2.0) * 0.025
+	if archetype == 7:
+		body_root.rotation.y = sin(phase) * (0.12 if moving else 0.025)
+		tail_joint.rotation.y = sin(phase - 0.7) * (0.55 if moving else 0.12)
+	else:
+		for i in joints.size():
+			var stride := sin(phase + PI * float(i % 2))
+			joints[i].rotation.x = stride * 0.35 if moving else 0.0
+			if i < knees.size():
+				knees[i].rotation.x = maxf(0.0, -stride) * 0.35 if moving else 0.0
+		for i in arms.size():
+			arms[i].rotation.z = sin(phase + PI * i) * (0.35 if moving else 0.08)
+	for i in wings.size():
+		var side := -1.0 if i == 0 else 1.0
+		wings[i].rotation.z = side * sin(clock * (12.0 if motion == "Fly" else 4.5)) * (0.55 if moving or motion == "Fly" else 0.08)
+	if motion == "Fly":
+		body_root.position.y += 0.55 * sin(PI * clampf(clock / 2.8, 0.0, 1.0))
+	elif motion == "Jump":
+		body_root.position.y += 0.45 * absf(sin(clock * 3.0))
+	if motion == "Bite":
+		head_joint.rotation.x = sin(clock * 5.0) * 0.23

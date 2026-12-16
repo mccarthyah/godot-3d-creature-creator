@@ -1,7 +1,7 @@
 extends RefCounted
 
 const OPTIONS := {
- "archetype": ["Quadruped", "Biped", "Blob", "Floating", "Avian", "Dragon", "Serpentine"],
+ "archetype": ["Quadruped", "Biped", "Blob", "Floating", "Avian", "Dragon", "Serpentine", "Aquatic", "Insectoid", "Plant"],
  "element": ["Neutral", "Fire", "Water", "Nature", "Electric", "Ice", "Earth", "Shadow", "Light", "Crystal", "Poison"],
  "wings": ["Feathered", "Membrane", "Fin"],
  "surface": ["Matte", "Glossy", "Metallic", "Luminous"],
@@ -36,7 +36,7 @@ func randomize_design(seed_value: int) -> void:
 	values.eye_color = Color.from_hsv(fposmod(hue + 0.5, 1.0), 0.55, 0.95)
 
 func apply_preset(index: int) -> void:
-	if index >= 5:
+	if index >= 5 and index <= 13:
 		var kind := index - 4
 		apply_preset(0)
 		values.archetype = kind
@@ -44,7 +44,7 @@ func apply_preset(index: int) -> void:
 		values.eye_size = 1.15
 		values.wings = 1 if kind == 5 else 0
 		values.horns = 2 if kind == 5 else 0
-		apply_element([1, 2, 7, 4, 9, 3][kind - 1])
+		apply_element([1, 2, 7, 4, 9, 3, 2, 10, 3][kind - 1])
 		return
 	for key in ["wing_span", "wing_chord", "eye_size"]:
 		values[key] = 1.0
@@ -134,7 +134,7 @@ func evolve_design(stage: int) -> void:
 	values.head_size = clampf(float(values.head_size) - strength * 0.5, 0.7, 1.35)
 	values.eye_size = clampf(float(values.eye_size) - strength * 0.4, 0.7, 1.35)
 	values.horns = mini(int(values.horns) + stage, OPTIONS.horns.size() - 1)
-	if int(values.archetype) in [4, 5]:
+	if int(values.archetype) in [4, 5, 7, 8]:
 		values.wing_span = clampf(float(values.wing_span) + strength, 0.7, 1.35)
 	if int(values.archetype) in [0, 1, 2, 3] and int(values.feature) == 0:
 		values.feature = 1
