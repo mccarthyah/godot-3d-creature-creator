@@ -174,3 +174,39 @@ func save_named(title: String) -> Error:
 		return failure
 	file.store_string(title)
 	return OK
+
+
+func delete_named(title: String) -> Error:
+	var path := library_path(title)
+	if not FileAccess.file_exists(path):
+		return ERR_FILE_NOT_FOUND
+	var result := DirAccess.remove_absolute(path)
+	if result == OK:
+		DirAccess.remove_absolute(path.get_basename() + ".name")
+	return result
+
+func rename_named(old_title: String, new_title: String) -> Error:
+	if new_title.is_empty():
+		return ERR_INVALID_PARAMETER
+	if old_title == new_title:
+		return OK
+	var old_path := library_path(old_title)
+	var new_path := library_path(new_title)
+	if not FileAccess.file_exists(old_path):
+		return ERR_FILE_NOT_FOUND
+	if FileAccess.file_exists(new_path):
+		return ERR_ALREADY_EXISTS
+	var result := DirAccess.copy_absolute(old_path, new_path)
+	if result != OK:
+		return result
+	var file := FileAccess.open(new_path.get_basename() + ".name", FileAccess.WRITE)
+	if file == null:
+		var failure := FileAccess.get_open_error()
+		DirAccess.remove_absolute(new_path)
+		return failure
+	file.store_string(new_title)
+	file.close()
+	result = delete_named(old_title)
+	if result != OK:
+		delete_named(new_title)
+	return result

@@ -147,7 +147,7 @@ func bake(values: Dictionary, clips: Array[String], pixels: int, fps: int, direc
 	return err
 
 ## Static neutral-pose GLB. Procedural preview animations are not glTF tracks.
-func export_model(values: Dictionary, path: String) -> Error:
+func export_model(values: Dictionary, path: String, clips: Array[String] = [], fps: int = 24) -> Error:
 	if FileAccess.file_exists(path):
 		return ERR_ALREADY_EXISTS
 	var model := Builder.new()
@@ -167,6 +167,36 @@ func export_model(values: Dictionary, path: String) -> Error:
 			mesh.surface_set_material(surface, instance.material_override)
 		instance.mesh = mesh
 		instance.material_override = null
+	if not clips.is_empty():
+		var player := AnimationPlayer.new()
+		player.name = "CreatureAnimations"
+		model.add_child(player)
+		var library := AnimationLibrary.new()
+		var nodes := model.find_children("*", "Node3D", true, false)
+		for i in nodes.size():
+			nodes[i].name = "Part_%04d" % i
+		for clip in clips:
+			var animation := Animation.new()
+			animation.length = model.export_duration(clip)
+			animation.loop_mode = Animation.LOOP_LINEAR if clip in ["Idle", "Walk"] else Animation.LOOP_NONE
+			var tracks: Array[int] = []
+			for node in nodes:
+				for type in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
+					var track := animation.add_track(type)
+					animation.track_set_path(track, model.get_path_to(node))
+					tracks.append(track)
+			var steps := maxi(1, ceili(animation.length * fps))
+			for frame in range(steps + 1):
+				var time := animation.length * float(frame) / steps
+				model.sample_export_pose(clip, 0.0 if frame == steps and animation.loop_mode == Animation.LOOP_LINEAR else time)
+				for i in nodes.size():
+					var node := nodes[i] as Node3D
+					animation.position_track_insert_key(tracks[i * 3], time, node.position)
+					animation.rotation_track_insert_key(tracks[i * 3 + 1], time, node.quaternion)
+					animation.scale_track_insert_key(tracks[i * 3 + 2], time, node.scale)
+			library.add_animation(clip, animation)
+		player.add_animation_library("", library)
+		model.sample_export_pose("Idle", 0.0)
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	var err := doc.append_from_scene(model, state)

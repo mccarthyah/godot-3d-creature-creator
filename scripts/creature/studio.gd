@@ -27,6 +27,7 @@ var export_fps: OptionButton
 var export_directions: OptionButton
 var export_scope: OptionButton
 var export_pitch: SpinBox
+var animated_model: CheckBox
 
 func _ready() -> void:
 	var env := Environment.new()
@@ -295,6 +296,32 @@ func _build_library(box: VBoxContainer) -> void:
 		if result == OK:
 			library_name.text = title
 			_sync_controls())
+	var rename := Button.new()
+	rename.text = "Rename selected to entered name"
+	box.add_child(rename)
+	rename.pressed.connect(func():
+		if library_picker.selected < 0:
+			return
+		var result := design.rename_named(library_picker.get_item_text(library_picker.selected), library_name.text.strip_edges())
+		library_status.text = error_string(result)
+		if result == OK:
+			_refresh_library())
+	var remove := Button.new()
+	remove.text = "Delete selected creature..."
+	box.add_child(remove)
+	remove.pressed.connect(func():
+		if library_picker.selected < 0:
+			return
+		var title := library_picker.get_item_text(library_picker.selected)
+		var confirm := ConfirmationDialog.new()
+		confirm.dialog_text = "Delete saved creature '%s'?" % title
+		add_child(confirm)
+		confirm.confirmed.connect(func():
+			library_status.text = error_string(design.delete_named(title))
+			_refresh_library()
+			confirm.queue_free())
+		confirm.canceled.connect(confirm.queue_free)
+		confirm.popup_centered())
 	for stage in [1, 2]:
 		var evolve := Button.new()
 		evolve.text = "Preview evolution +%d" % stage
@@ -343,8 +370,12 @@ func _build_export(box: VBoxContainer) -> void:
 	cancel.text = "Cancel sprite export"
 	box.add_child(cancel)
 	cancel.pressed.connect(func(): exporter.cancelled = true)
+	animated_model = CheckBox.new()
+	animated_model.text = "Include 3D animation clips"
+	animated_model.button_pressed = true
+	box.add_child(animated_model)
 	var model_button := Button.new()
-	model_button.text = "Export static 3D model (GLB)"
+	model_button.text = "Export 3D model (GLB)"
 	box.add_child(model_button)
 	model_button.pressed.connect(_choose_model_path)
 	export_status = _label(box, "")
@@ -385,11 +416,15 @@ func _choose_model_path() -> void:
 	var dialog := FileDialog.new()
 	dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE
 	dialog.access = FileDialog.ACCESS_FILESYSTEM
-	dialog.add_filter("*.glb", "Static 3D model")
+	dialog.add_filter("*.glb", "3D model")
 	dialog.current_file = "creature.glb"
 	add_child(dialog)
 	dialog.file_selected.connect(func(path: String):
 		dialog.queue_free()
-		export_status.text = "Model: " + error_string(exporter.export_model(design.values.duplicate(), path)))
+		var clips: Array[String] = []
+		if animated_model.button_pressed:
+			for i in animations.item_count:
+				clips.append(animations.get_item_text(i))
+		export_status.text = "Model: " + error_string(exporter.export_model(design.values.duplicate(), path, clips)))
 	dialog.canceled.connect(dialog.queue_free)
 	dialog.popup_centered_ratio(0.7)
