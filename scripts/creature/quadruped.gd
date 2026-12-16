@@ -4,6 +4,8 @@ var joints: Array[Node3D] = []
 var knees: Array[Node3D] = []
 var tail_joint: Node3D
 var head_joint: Node3D
+var jaw_joint: Node3D
+var brows: Array[Node3D] = []
 var body_root: Node3D
 signal returned_to_base(clip: String)
 var base_motion := "Idle"
@@ -74,6 +76,8 @@ func rebuild(p: Dictionary) -> void:
 		remove_child(child)
 		child.queue_free()
 	eyes_nodes.clear()
+	brows.clear()
+	jaw_joint = null
 	ears_nodes.clear()
 	ear_rest.clear()
 	pose_start.clear()
@@ -150,6 +154,7 @@ func rebuild(p: Dictionary) -> void:
 				if paw_style == 2:
 					for toe in [-1, 0, 1]:
 						oval(knee, paw_pos + Vector3(toe * 0.09 * bulk, -0.025, 0.20), Vector3(0.035, 0.045, 0.085), accent)
+	oval(body_root, Vector3(0, 0.20, 0.46 * length), Vector3(w * 0.76, 0.32, 0.31 * length), primary)
 	head_joint = pivot(body_root, Vector3(0, 0.36, 0.59 * length))
 	head_joint.scale = Vector3.ONE * hs
 	oval(head_joint, Vector3(0, 0.13, 0.12), Vector3(0.43, 0.38, 0.38) * _head_shape(int(p.head)), primary)
@@ -160,6 +165,7 @@ func rebuild(p: Dictionary) -> void:
 	oval(head_joint, Vector3(0, -0.015, 0.40), Vector3(muzzle_width, 0.20, muzzle_depth), secondary)
 	oval(head_joint, Vector3(0, 0.045, tip), Vector3(0.105, 0.065, 0.055), accent)
 	var mouth := int(p.get("mouth", 0))
+	_build_jaw(Vector3(0, -0.10, 0.26), muzzle_width, muzzle_depth, secondary, mouth)
 	if mouth > 0:
 		oval(head_joint, Vector3(0, -0.10, tip - 0.025), Vector3(muzzle_width * 0.64, 0.035, 0.055), Color("392536"))
 		if mouth >= 2:
@@ -184,6 +190,7 @@ func rebuild(p: Dictionary) -> void:
 	for side in [-1.0, 1.0]:
 		var eye := pivot(head_joint, Vector3(side * 0.255, 0.20, 0.39))
 		eyes_nodes.append(eye)
+		_build_brow(eye, primary, side)
 		eye.scale = Vector3.ONE * eye_scale
 		eye.rotation.y = side * 0.45
 		oval(eye, Vector3.ZERO, Vector3(0.12, 0.145 - 0.015 * int(p.eyes), 0.065), Color("fff8eb"))
@@ -219,6 +226,9 @@ func _process(delta: float) -> void:
 	nodes.append_array(segments)
 	nodes.append_array(eyes_nodes)
 	nodes.append_array(ears_nodes)
+	nodes.append_array(brows)
+	if is_instance_valid(jaw_joint):
+		nodes.append(jaw_joint)
 	if not restart_requested and motion == previous_motion and motion not in ["Idle", "Walk"] and clock >= float(CLIP_LENGTHS.get(motion, 2.0)):
 		motion = base_motion
 		returning_to_base = true
@@ -257,6 +267,16 @@ func _process(delta: float) -> void:
 			body_root.position.z = 0.0
 	if motion == "Faint":
 		body_root.position.z = 0.0
+	if is_instance_valid(jaw_joint):
+		var opening := 0.015 + 0.012 * sin(clock * 2.0)
+		if motion in ["Attack", "Bite"]:
+			opening = 0.48 * maxf(0.0, sin(clock * 5.0))
+		elif motion == "Damage":
+			opening = 0.24 * maxf(0.0, pulse)
+		jaw_joint.rotation.x = opening
+	for i in brows.size():
+		var side := -1.0 if i % 2 == 0 else 1.0
+		brows[i].rotation.z = side * (0.38 if motion in ["Attack", "Bite"] else -0.20 if motion == "Damage" else 0.06)
 	var blink := 1.0 - 0.94 * exp(-pow((fmod(blink_clock + 1.2, 3.8) - 1.9) / 0.085, 2.0))
 	for eye in eyes_nodes:
 		eye.scale = Vector3(eye_scale, eye_scale * (0.06 if motion == "Faint" and clock > 1.0 else blink), eye_scale)
@@ -389,6 +409,7 @@ func _build_alternate(p: Dictionary) -> void:
 	for side in [-1.0, 1.0]:
 		var eye := pivot(head_joint, Vector3(side * 0.19, 0.14, 0.29 if archetype == 1 else 0.17))
 		eyes_nodes.append(eye)
+		_build_brow(eye, primary, side)
 		eye.scale = Vector3.ONE * eye_scale
 		oval(eye, Vector3.ZERO, Vector3(0.12, 0.15 - 0.015 * int(p.eyes), 0.07), Color("fff8eb"))
 		oval(eye, Vector3(0, 0, 0.06), Vector3(0.078, 0.10, 0.035), p.eye_color)
@@ -400,7 +421,7 @@ func _build_alternate(p: Dictionary) -> void:
 			ears_nodes.append(ear)
 			ear_rest.append(ear.rotation.z)
 		_build_horn(head_joint, int(p.horns), side, Vector3(side * 0.15, 0.48, 0), accent)
-	oval(head_joint, Vector3(0, -0.07, 0.43 if archetype == 1 else 0.20), Vector3(0.10, 0.035 + 0.01 * int(p.mouth), 0.035), Color("392536"))
+	_build_jaw(Vector3(0, -0.08, 0.24 if archetype == 1 else 0.10), 0.17 if archetype == 1 else 0.12, 0.19 if archetype == 1 else 0.10, secondary, int(p.mouth))
 	tail_joint = pivot(body_root, Vector3(0, -0.12, -0.30 * length))
 	if archetype == 1:
 		var tl := 0.45 + 0.22 * int(p.tail)
@@ -479,8 +500,9 @@ func _build_new(p: Dictionary) -> void:
 			wing.scale = Vector3(float(p.wing_span), 1.0, float(p.wing_chord))
 			var style := int(p.wings)
 			if style == 0:
-				for i in 5:
-					var feather := oval(wing, Vector3(side * (0.23 + i * 0.12), 0, -i * 0.095), Vector3(0.34, 0.065, 0.13), secondary if i % 2 == 0 else primary)
+				oval(wing, Vector3(side * 0.30, 0, -0.04), Vector3(0.39, 0.09, 0.24), primary)
+				for i in 7:
+					var feather := oval(wing, Vector3(side * (0.23 + i * 0.095), 0, -i * 0.065), Vector3(0.34, 0.065, 0.13), secondary if i % 2 == 0 else primary)
 					feather.rotation.y = side * (0.25 + i * 0.12)
 			else:
 				var mesh := SurfaceTool.new()
@@ -501,11 +523,13 @@ func _build_new(p: Dictionary) -> void:
 	head_joint.scale = Vector3.ONE * float(p.head_size)
 	oval(head_joint, Vector3.ZERO, Vector3(0.34, 0.30, 0.34) * _head_shape(int(p.head)), primary)
 	oval(head_joint, Vector3(0, -0.09, 0.28), Vector3(0.18, 0.11, 0.19 + 0.025 * int(p.snout)), secondary)
+	_build_jaw(Vector3(0, -0.15, 0.20), 0.14, 0.23 if archetype == 4 else 0.17, accent if archetype == 4 else secondary, int(p.mouth))
 	if archetype == 4:
 		part(head_joint, MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0, 0.10), Vector3(0, -0.03, 0.20), Vector3(0, -0.06, 0.28), Vector4(0.14, 0.11, 0.07, 0.005)), Vector3(0, -0.08, 0.28), Vector3.ONE, accent)
 	for side in [-1.0, 1.0]:
 		var eye := pivot(head_joint, Vector3(side * 0.20, 0.10, 0.25))
 		eyes_nodes.append(eye)
+		_build_brow(eye, primary, side)
 		eye.scale = Vector3.ONE * eye_scale
 		eye.rotation.y = side * 0.35
 		oval(eye, Vector3.ZERO, Vector3(0.105, 0.12 - 0.012 * int(p.eyes), 0.07), Color.WHITE)
@@ -576,3 +600,22 @@ func _build_ear(parent: Node3D, style: int, side: float, primary: Color, seconda
 			oval(parent, Vector3(0, 0.16, 0.06), Vector3(0.075, 0.13, 0.025), secondary)
 		3:
 			part(parent, MeshFactory.sweep(Vector3.ZERO, Vector3(side * 0.12, 0.15, 0), Vector3(side * 0.25, 0.08, 0), Vector3(side * 0.32, -0.15, 0), Vector4(0.10, 0.16, 0.12, 0.035), 0.65), Vector3.ZERO, Vector3.ONE, primary)
+
+
+func _build_jaw(origin: Vector3, width: float, depth: float, tint: Color, style: int) -> void:
+	jaw_joint = pivot(head_joint, origin)
+	oval(jaw_joint, Vector3(0, -0.025, depth * 0.62), Vector3(width * 0.83, 0.065, depth * 0.85), tint)
+	oval(jaw_joint, Vector3(0, 0.025, depth * 0.72), Vector3(width * 0.69, 0.025, depth * 0.65), Color("392536"))
+	if style >= 2:
+		for side in [-1.0, 1.0]:
+			var tooth := CylinderMesh.new()
+			tooth.top_radius = 0.002
+			tooth.bottom_radius = 0.023
+			tooth.height = 0.075 if style == 2 else 0.11
+			part(jaw_joint, tooth, Vector3(side * width * 0.56, 0.055, depth * 0.85), Vector3.ONE, Color("fff4dc"))
+
+func _build_brow(eye: Node3D, tint: Color, side: float) -> void:
+	var parent := eye.get_parent() as Node3D
+	var brow := pivot(parent, eye.position + Vector3(0, 0.145 * eye_scale, 0.035))
+	brows.append(brow)
+	oval(brow, Vector3.ZERO, Vector3(0.095, 0.026, 0.038) * eye_scale, tint.darkened(0.25))

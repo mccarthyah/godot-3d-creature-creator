@@ -93,7 +93,7 @@ func _refresh() -> void:
 			if key in ["ears", "mouth", "feature", "eyes", "body"]:
 				visible_for_kind = kind < 4
 			if kind >= 4:
-				visible_for_kind = key in ["snout", "head", "eyes"] or (kind != 6 and key in ["legs", "tail", "wings"])
+				visible_for_kind = key in ["snout", "head", "eyes", "mouth"] or (kind != 6 and key in ["legs", "tail", "wings"])
 			if key in ["wings", "wing_span", "wing_chord"]:
 				visible_for_kind = kind in [4, 5]
 			controls[key].visible = visible_for_kind
