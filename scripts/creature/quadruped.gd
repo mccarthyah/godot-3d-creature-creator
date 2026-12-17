@@ -22,7 +22,7 @@ signal returned_to_base(clip: String)
 var base_motion := "Idle"
 var returning_to_base := false
 
-const CLIP_LENGTHS := {"Walk": TAU / 4.5 * 2.0, "Run": TAU / 8.0 * 3.0, "Jump": PI / 3.0, "Bite": TAU / 5.0, "Fly": 2.8, "Swim": TAU / 4.5 * 2.0, "Slither": TAU / 4.5 * 2.0, "Attack": PI / 5.0, "Damage": PI / 5.0, "Faint": 1.8, "Heavy Attack": 1.15, "Cast": 1.4, "Guard": 1.0, "Trot": TAU / 6.0 * 2.0, "Creep": TAU / 3.0 * 2.0, "Pounce": 1.1, "Roar": 1.6, "Look Around": 2.0, "Dodge": 0.8}
+const CLIP_LENGTHS := {"Walk": TAU / 4.5 * 2.0, "Run": TAU / 8.0 * 3.0, "Jump": PI / 3.0, "Bite": TAU / 5.0, "Fly": 2.8, "Swim": TAU / 4.5 * 2.0, "Slither": TAU / 4.5 * 2.0, "Attack": PI / 5.0, "Damage": PI / 5.0, "Faint": 1.8, "Heavy Attack": 1.15, "Cast": 1.4, "Guard": 1.0, "Trot": TAU / 6.0 * 2.0, "Creep": TAU / 3.0 * 2.0, "Pounce": 1.1, "Roar": 1.6, "Look Around": 2.0, "Dodge": 0.8, "Sprint": TAU / 11.0 * 3.0, "Land": 0.65, "Tail Whip": 1.1, "Headbutt": 0.9, "Threaten": 1.8, "Glide": 2.4, "Sniff": 1.5}
 var motion := "Idle"
 var restart_requested := false
 var blink_clock := 0.0
@@ -56,6 +56,7 @@ var arms: Array[Node3D] = []
 var eye_scale := 1.0
 var foot_offsets: Dictionary = {}
 var foot_rest: Dictionary = {}
+var rest_transforms: Dictionary = {}
 
 func _setting(key: String) -> float:
 	return float(surface_settings.get(key, 1.0))
@@ -168,6 +169,7 @@ func rebuild(p: Dictionary) -> void:
 	surface_settings = p.duplicate()
 	foot_offsets.clear()
 	foot_rest.clear()
+	rest_transforms.clear()
 	organic_mode = int(p.get("construction", 0)) != 0
 	organic_sources.clear()
 	organic_skin = null
@@ -351,6 +353,11 @@ func _process(delta: float) -> void:
 	nodes.append_array(brows)
 	if is_instance_valid(jaw_joint):
 		nodes.append(jaw_joint)
+	# Restore the authored pose before evaluating each frame. This prevents
+	# unkeyed channels leaking between actions or out-of-order export samples.
+	for node in nodes:
+		if not rest_transforms.has(node):
+			rest_transforms[node] = node.transform
 	if not export_sampling and not restart_requested and motion == previous_motion and motion not in ["Idle", "Walk"] and clock >= float(CLIP_LENGTHS.get(motion, 2.0)):
 		motion = base_motion
 		returning_to_base = true
@@ -363,6 +370,8 @@ func _process(delta: float) -> void:
 		transition = 0.0
 		previous_motion = motion
 		clock = 0.0
+	for node in nodes:
+		node.transform = rest_transforms[node]
 	var dt := delta * playback_speed
 	if motion not in ["Idle", "Walk"]:
 		dt = minf(dt, maxf(0.0, float(CLIP_LENGTHS.get(motion, 2.0)) - clock))
@@ -374,9 +383,9 @@ func _process(delta: float) -> void:
 	body_root.scale = Vector3.ONE
 	head_joint.rotation = Vector3.ZERO
 	var selected_motion := motion
-	if motion in ["Trot", "Creep"]:
-		motion = "Walk"
-		var rate := 6.0 / 4.5 if selected_motion == "Trot" else 3.0 / 4.5
+	if motion in ["Trot", "Creep", "Sprint"]:
+		motion = "Run" if selected_motion == "Sprint" else "Walk"
+		var rate := 11.0 / 8.0 if selected_motion == "Sprint" else 6.0 / 4.5 if selected_motion == "Trot" else 3.0 / 4.5
 		clock *= rate
 		_animate_pose(dt * rate)
 		clock /= rate
@@ -387,6 +396,24 @@ func _process(delta: float) -> void:
 	var action_phase := clampf(clock / float(CLIP_LENGTHS.get(motion, 1.0)), 0.0, 1.0)
 	var action := sin(PI * action_phase)
 	match motion:
+		"Land":
+			body_root.position.y -= 0.10 * action
+			body_root.rotation.x = 0.12 * action
+		"Tail Whip":
+			tail_joint.rotation.y = sin(action_phase * TAU) * action * 1.15
+			body_root.rotation.y = -sin(action_phase * TAU) * action * 0.18
+		"Headbutt":
+			body_root.position.z = 0.26 * action
+			head_joint.rotation.x = 0.42 * action
+		"Threaten":
+			head_joint.rotation.x = -0.22 * action
+			body_root.scale *= Vector3(1.0 + 0.06 * action, 1.0 + 0.05 * action, 1.0)
+		"Sniff":
+			head_joint.rotation.x = 0.20 * action + sin(clock * 18.0) * 0.045 * action
+		"Glide":
+			body_root.position.y += 0.52 * action
+			for i in wings.size():
+				wings[i].rotation.z = (-1.0 if i == 0 else 1.0) * 0.10 * action
 		"Pounce":
 			body_root.position.y += 0.42 * action
 			body_root.position.z = 0.48 * action
@@ -435,7 +462,7 @@ func _process(delta: float) -> void:
 		var opening := 0.015 + 0.012 * sin(clock * 2.0)
 		if motion in ["Attack", "Bite", "Heavy Attack"]:
 			opening = 0.48 * maxf(0.0, sin(clock * 5.0))
-		elif motion == "Roar":
+		elif motion in ["Roar", "Threaten"]:
 			opening = 0.55 * action
 		elif motion == "Damage":
 			opening = 0.24 * maxf(0.0, pulse)
@@ -458,7 +485,7 @@ func _process(delta: float) -> void:
 		var breath := sin(clock * (2.0 if motion == "Idle" else 4.5)) * 0.018
 		body_root.scale *= Vector3(1.0+breath, 1.0+breath*0.3, 1.0-breath*0.25)
 	body_root.rotation.x += (_setting("posture") - 1.0) * 0.28
-	if motion in ["Walk", "Trot", "Creep", "Run"]:
+	if motion in ["Idle", "Walk", "Trot", "Creep", "Run", "Sprint", "Land"]:
 		_ground_legs()
 	_update_effects()
 	transition = minf(1.0, transition + delta / (0.45 if returning_to_base or motion == "Idle" else 0.18))
@@ -476,7 +503,7 @@ func _process(delta: float) -> void:
 func _ground_legs() -> void:
 	if archetype not in [0, 1, 4, 5]:
 		return
-	var rate: float = 8.0 if motion == "Run" else 6.0 if motion == "Trot" else 3.0 if motion == "Creep" else 4.5
+	var rate: float = 11.0 if motion == "Sprint" else 8.0 if motion == "Run" else 6.0 if motion == "Trot" else 3.0 if motion == "Creep" else 4.5
 	for i in mini(joints.size(), knees.size()):
 		var hip := joints[i]
 		var knee := knees[i]
@@ -486,9 +513,20 @@ func _ground_legs() -> void:
 		var rest: Vector3 = foot_rest[knee]
 		var a := knee.position.length()
 		var b := end.length()
-		var phase := clock * rate + (PI if (i in [1, 2] if archetype == 0 else i % 2 == 1) else 0.0)
-		var stride := 0.16 if motion == "Run" else 0.10
-		var target := rest + Vector3(0, maxf(0.0, sin(phase)) * 0.09, cos(phase) * stride)
+		var offset := PI if (i in [1, 2] if archetype in [0, 5] else i % 2 == 1) else 0.0
+		var phase := fposmod((clock * rate + offset) / TAU, 1.0)
+		var stride := 0.21 if motion == "Sprint" else 0.16 if motion == "Run" else 0.07 if motion == "Creep" else 0.10
+		var stance := 0.48 if motion in ["Run", "Sprint"] else 0.64
+		var lift := 0.0
+		var travel := 0.0
+		if motion not in ["Idle", "Land"]:
+			if phase < stance:
+				travel = lerpf(stride, -stride, phase / stance)
+			else:
+				var swing := (phase - stance) / (1.0 - stance)
+				travel = lerpf(-stride, stride, smoothstep(0.0, 1.0, swing))
+				lift = sin(PI * swing) * (0.13 if motion in ["Run", "Sprint"] else 0.09)
+		var target := rest + Vector3(0, lift, travel)
 		var local := body_root.transform.affine_inverse() * target - hip.position
 		var distance := clampf(Vector2(local.y, local.z).length(), absf(a-b)+0.001, a+b-0.001)
 		var angle := atan2(-local.z, -local.y)

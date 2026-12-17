@@ -114,8 +114,12 @@ func _refresh() -> void:
 		elif kind == 6:
 			clips = ["Idle", "Walk", "Slither", "Bite"]
 		if kind in [0, 1, 4, 5]:
-			clips.append_array(["Trot", "Creep", "Pounce"])
-		clips.append_array(["Roar", "Look Around", "Dodge", "Attack", "Heavy Attack", "Cast", "Guard", "Damage", "Faint"])
+			clips.append_array(["Trot", "Creep", "Sprint", "Pounce", "Land"])
+		if kind in [4, 5, 8]:
+			clips.append("Glide")
+		if kind in [0, 1, 5, 6, 7]:
+			clips.append("Tail Whip")
+		clips.append_array(["Headbutt", "Threaten", "Sniff", "Roar", "Look Around", "Dodge", "Attack", "Heavy Attack", "Cast", "Guard", "Damage", "Faint"])
 		for clip in clips:
 			animations.add_item(clip)
 		animations.select(0)

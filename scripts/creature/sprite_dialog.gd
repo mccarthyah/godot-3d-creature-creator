@@ -43,10 +43,12 @@ func _ready() -> void:
 	_settings.add_theme_constant_override("h_separation", 28)
 	_settings.add_theme_constant_override("v_separation", 10)
 	body.add_child(_settings)
-	sets = {"All animations": available, "Walk only": ["Walk"], "Movement": [], "Fight": []}
+	sets = {"All animations": available, "Walk only": ["Walk"], "Movement": [], "Fight": [], "Behaviour": []}
 	for clip in available:
-		if clip in ["Idle", "Walk", "Run", "Jump", "Fly", "Swim", "Slither", "Trot", "Creep", "Pounce"]:
+		if clip in ["Idle", "Walk", "Run", "Jump", "Fly", "Swim", "Slither", "Trot", "Creep", "Sprint", "Land", "Glide"]:
 			sets["Movement"].append(clip)
+		elif clip in ["Roar", "Look Around", "Threaten", "Sniff"]:
+			sets["Behaviour"].append(clip)
 		else:
 			sets["Fight"].append(clip)
 	_set = _choice("Animation set", sets.keys(), 0)
