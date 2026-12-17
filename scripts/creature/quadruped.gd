@@ -232,18 +232,10 @@ func rebuild(p: Dictionary) -> void:
 	oval(head_joint, Vector3(0, -0.015, 0.40), Vector3(muzzle_width, 0.20, muzzle_depth), secondary)
 	oval(head_joint, Vector3(0, 0.045, tip), Vector3(0.105, 0.065, 0.055), accent)
 	var mouth := int(p.get("mouth", 0))
-	_build_jaw(Vector3(0, -0.10, 0.26), muzzle_width, muzzle_depth, secondary, mouth)
+	_build_jaw(Vector3(0, -0.10, 0.26), muzzle_width, muzzle_depth, secondary, mouth, Vector3(0, -0.015, 0.40), Vector3(muzzle_width, 0.20, muzzle_depth))
 	if mouth > 0:
 		oval(head_joint, Vector3(0, -0.10, tip - 0.025), Vector3(muzzle_width * 0.64, 0.035, 0.055), Color("392536"))
-		if mouth >= 2:
-			for side in [-1.0, 1.0]:
-				var tooth := CylinderMesh.new()
-				tooth.top_radius = 0.035
-				tooth.bottom_radius = 0.002
-				tooth.height = 0.14 if mouth == 3 else 0.09
-				var fang := part(head_joint, tooth, Vector3(side * muzzle_width * 0.55, -0.14, tip), Vector3.ONE, Color("fff4dc"))
-				if mouth == 3:
-					fang.rotation.z = PI
+
 	var marking := int(p.get("markings", 0))
 	if marking == 2:
 		oval(head_joint, Vector3(0, 0.39, 0.35), Vector3(0.08, 0.10, 0.045), accent)
@@ -555,7 +547,7 @@ func _build_alternate(p: Dictionary) -> void:
 			var crown_center := Vector3.ZERO if archetype == 2 else Vector3(0, 0.24, 0)
 			var crown_radii := Vector3(w * 1.45, 0.48, 0.55 * length) if archetype == 2 else Vector3(w * 1.1, 0.32, 0.38 * length)
 			_build_horn(body_root, int(p.horns), side, crown_center + Vector3(side * crown_radii.x * 0.45, crown_radii.y, 0), accent, crown_center, crown_radii)
-	_build_jaw(Vector3(0, -0.08, 0.24 if archetype == 1 else 0.10), 0.17 if archetype == 1 else 0.12, 0.19 if archetype == 1 else 0.10, secondary, int(p.mouth))
+	_build_jaw(Vector3(0, -0.08, 0.24 if archetype == 1 else 0.10), 0.17 if archetype == 1 else 0.12, 0.19 if archetype == 1 else 0.10, secondary, int(p.mouth), Vector3(0, -0.02, 0.31) if archetype == 1 else Vector3(0, -0.02, 0.16), Vector3(0.23, 0.15, 0.15 + 0.04 * int(p.snout)) if archetype == 1 else Vector3(0.12, 0.10, 0.10))
 	tail_joint = pivot(body_root, _anchor(Vector3.ZERO, Vector3(w, 0.48, 0.36 * length), Vector3(0, -0.12, -0.30 * length), 0.09), "tail_surface")
 	if archetype == 1:
 		var tl := 0.45 + 0.22 * int(p.tail)
@@ -663,7 +655,7 @@ func _build_new(p: Dictionary) -> void:
 	head_joint.scale = Vector3.ONE * float(p.head_size)
 	oval(head_joint, Vector3.ZERO, Vector3(0.34, 0.30, 0.34) * _head_shape(int(p.head)), primary)
 	oval(head_joint, Vector3(0, -0.09, 0.28), Vector3(0.18, 0.11, 0.19 + 0.025 * int(p.snout)), secondary)
-	_build_jaw(Vector3(0, -0.15, 0.20), 0.14, 0.23 if archetype == 4 else 0.17, accent if archetype == 4 else secondary, int(p.mouth))
+	_build_jaw(Vector3(0, -0.15, 0.20), 0.14, 0.23 if archetype == 4 else 0.17, accent if archetype == 4 else secondary, int(p.mouth), Vector3(0, -0.09, 0.28), Vector3(0.18, 0.11, 0.19 + 0.025 * int(p.snout)))
 	if archetype == 4:
 		part(head_joint, MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0, 0.10), Vector3(0, -0.03, 0.20), Vector3(0, -0.06, 0.28), Vector4(0.14, 0.11, 0.07, 0.005)), Vector3(0, -0.08, 0.28), Vector3.ONE, accent)
 	for side in [-1.0, 1.0]:
@@ -767,17 +759,48 @@ func _build_ear(parent: Node3D, style: int, side: float, primary: Color, seconda
 			part(parent, MeshFactory.sweep(Vector3.ZERO, Vector3(side * 0.12, 0.15, 0), Vector3(side * 0.25, 0.08, 0), Vector3(side * 0.32, -0.15, 0), Vector4(0.10, 0.16, 0.12, 0.035), 0.65), Vector3.ZERO, Vector3.ONE, primary)
 
 
-func _build_jaw(origin: Vector3, width: float, depth: float, tint: Color, style: int) -> void:
+func _build_jaw(origin: Vector3, width: float, depth: float, tint: Color, style: int, upper_center: Vector3, upper_radii: Vector3) -> void:
 	jaw_joint = pivot(head_joint, origin)
-	oval(jaw_joint, Vector3(0, -0.025, depth * 0.62), Vector3(width * 0.83, 0.065, depth * 0.85), tint)
-	oval(jaw_joint, Vector3(0, 0.025, depth * 0.72), Vector3(width * 0.69, 0.025, depth * 0.65), Color("392536"))
-	if style >= 2:
-		for side in [-1.0, 1.0]:
-			var tooth := CylinderMesh.new()
-			tooth.top_radius = 0.002
-			tooth.bottom_radius = 0.023
-			tooth.height = 0.075 if style == 2 else 0.11
-			part(jaw_joint, tooth, Vector3(side * width * 0.56, 0.055, depth * 0.85), Vector3.ONE, Color("fff4dc"))
+	var center := Vector3(0, -0.025, depth * 0.62)
+	var radii := Vector3(width * 0.83, 0.065, depth * 0.85)
+	var tooth_x: float = minf(upper_radii.x, radii.x) * 0.52
+	if style == 2:
+		# Shorten the opposing lip behind the vertical upper canines.
+		var fang_z: float = upper_center.z + upper_radii.z * 0.72
+		var front_limit: float = fang_z - origin.z - 0.028
+		radii.z = minf(radii.z, maxf(0.025, (front_limit - (center.z - radii.z)) * 0.5))
+		center.z = minf(center.z, front_limit - radii.z)
+	elif style == 3:
+		# Use the full muzzle front, not the narrower section at the tooth axis.
+		# Seat the entire root ring inside the lower lip, not on its tapered tip.
+		var tusk_z: float = upper_center.z + upper_radii.z - origin.z + 0.045
+		var back: float = center.z - radii.z
+		var seat_fraction: float = 0.64
+		radii.z = maxf(radii.z, (tusk_z - back) / (1.0 + seat_fraction))
+		center.z = back + radii.z
+		tooth_x = minf(tooth_x, radii.x * 0.42)
+	oval(jaw_joint, center, radii, tint)
+	oval(jaw_joint, center + Vector3(0, 0.05, 0), Vector3(radii.x * 0.80, 0.025, radii.z * 0.76), Color("392536"))
+	for side in [-1.0, 1.0]:
+		var sign_x: float = float(side)
+		if style == 2:
+			var z: float = upper_center.z + upper_radii.z * 0.72
+			var section: float = maxf(0.0, 1.0 - pow(tooth_x / upper_radii.x, 2.0) - 0.72 * 0.72)
+			var y: float = upper_center.y - upper_radii.y * sqrt(section) + 0.018
+			var root := Vector3(sign_x * tooth_x, y, z)
+			part(head_joint, MeshFactory.sweep(Vector3.ZERO, Vector3(0, -0.035, 0), Vector3(0, -0.085, 0), Vector3(0, -0.125, 0), Vector4(0.022, 0.020, 0.011, 0.001)), root, Vector3.ONE, Color("fff4dc"))
+		elif style == 3:
+			var z: float = upper_center.z + upper_radii.z - origin.z + 0.045
+			var root_radius: float = minf(0.023, radii.x * 0.19)
+			# Evaluate the worst corner of the root footprint for a buried base.
+			var x_edge: float = tooth_x + root_radius
+			var z_edge: float = absf(z - center.z) + root_radius
+			var section: float = maxf(0.0, 1.0 - pow(x_edge / radii.x, 2.0) - pow(z_edge / radii.z, 2.0))
+			var y: float = center.y + radii.y * sqrt(section) - 0.018
+			var root := Vector3(sign_x * tooth_x, y, z)
+			# Mostly upright; the slight forward lean also gives clearance as the jaw opens.
+			part(jaw_joint, MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0.045, 0.008), Vector3(0, 0.105, 0.022), Vector3(0, 0.155, 0.035), Vector4(root_radius, root_radius * 0.88, root_radius * 0.48, 0.001)), root, Vector3.ONE, Color("fff4dc"))
+
 
 func _build_brow(eye: Node3D, tint: Color, side: float) -> void:
 	var parent := eye.get_parent() as Node3D
@@ -956,7 +979,7 @@ func _build_special(p: Dictionary) -> void:
 	head_joint.scale = Vector3.ONE * float(p.head_size)
 	oval(head_joint, Vector3.ZERO, Vector3(0.30, 0.28, 0.30) * _head_shape(int(p.head)), primary)
 	oval(head_joint, Vector3(0, -0.09, 0.23), Vector3(0.16, 0.10, 0.12 + 0.025 * int(p.snout)), secondary)
-	_build_jaw(Vector3(0, -0.14, 0.18), 0.13, 0.14, secondary, int(p.mouth))
+	_build_jaw(Vector3(0, -0.14, 0.18), 0.13, 0.14, secondary, int(p.mouth), Vector3(0, -0.09, 0.23), Vector3(0.16, 0.10, 0.12 + 0.025 * int(p.snout)))
 	for side in [-1.0, 1.0]:
 		var eye := pivot(head_joint, _anchor(Vector3.ZERO, Vector3(0.30, 0.28, 0.30) * _head_shape(int(p.head)), Vector3(side * 0.19, 0.09, 0.23), 0.035))
 		eyes_nodes.append(eye)
