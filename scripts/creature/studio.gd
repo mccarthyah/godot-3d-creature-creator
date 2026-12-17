@@ -113,7 +113,9 @@ func _refresh() -> void:
 			clips = ["Idle", "Walk", "Swim", "Bite"]
 		elif kind == 6:
 			clips = ["Idle", "Walk", "Slither", "Bite"]
-		clips.append_array(["Attack", "Heavy Attack", "Cast", "Guard", "Damage", "Faint"])
+		if kind in [0, 1, 4, 5]:
+			clips.append_array(["Trot", "Creep", "Pounce"])
+		clips.append_array(["Roar", "Look Around", "Dodge", "Attack", "Heavy Attack", "Cast", "Guard", "Damage", "Faint"])
 		for clip in clips:
 			animations.add_item(clip)
 		animations.select(0)
@@ -138,6 +140,18 @@ func _refresh() -> void:
 				enabled = enabled and kind in [0,1,4,5,7,8,9]
 			controls[key].visible = enabled
 			control_labels[key].visible = enabled
+	for key in Definition.PROPORTION_CONTROLS + Definition.FACE_CONTROLS:
+		var applicable := true
+		if key in ["stance_width", "upper_leg_ratio", "toe_size"]:
+			applicable = kind in [0, 1, 4, 5]
+		elif key == "chest_fullness":
+			applicable = kind == 0 and int(design.values.construction) != 0
+		elif key in ["muzzle_width", "muzzle_length"]:
+			applicable = kind == 0
+		elif key == "ear_size":
+			applicable = kind in [0, 1, 2, 3]
+		controls[key].visible = applicable
+		control_labels[key].visible = applicable
 	for key in ["legs", "paws", "tail", "head", "snout", "markings", "wings", "ears", "mouth", "feature", "eyes", "body", "wing_span", "wing_chord"]:
 		if controls.has(key):
 			var visible_for_kind: bool = kind == 0 or (kind == 1 and key not in ["paws", "markings"])
@@ -219,10 +233,11 @@ func _build_ui() -> void:
 			else:
 				design.values[key] = index
 				_refresh())
-	for key in ["length", "bulk", "head_size", "legs", "wing_span", "wing_chord", "eye_size"]:
+	for key in ["length", "bulk", "head_size", "legs", "wing_span", "wing_chord", "eye_size"] + Definition.FACE_CONTROLS + Definition.PROPORTION_CONTROLS:
 		box = _page_for(key)
 		control_labels[key] = _label(box, key.capitalize())
 		var slider := HSlider.new()
+		slider.custom_minimum_size.y = 34
 		slider.min_value = 0.7
 		slider.max_value = 1.35
 		slider.step = 0.025
@@ -427,7 +442,7 @@ func _show_page(title: String) -> void:
 		content.get_parent().visible = name == title
 
 func _page_for(key: String) -> VBoxContainer:
-	if key in ["head", "head_size", "ears", "eyes", "eye_size", "snout", "mouth"]:
+	if key in Definition.FACE_CONTROLS or key in ["pupil", "expression", "head", "head_size", "ears", "eyes", "eye_size", "snout", "mouth"]:
 		return pages["Face"]
 	if key in ["wings", "wing_span", "wing_chord", "tail", "horns", "feature"]:
 		return pages["Attachments"]

@@ -1,6 +1,8 @@
 extends RefCounted
 
 const OPTIONS := {
+ "pupil": ["Classic", "Round", "Vertical slit", "Horizontal slit", "Glowing"],
+ "expression": ["Neutral", "Happy", "Angry", "Worried", "Curious"],
  "construction": ["Classic", "Organic", "Sculpted"],
  "archetype": ["Quadruped", "Biped", "Blob", "Floating", "Avian", "Dragon", "Serpentine", "Aquatic", "Insectoid", "Plant"],
  "element": ["Neutral", "Fire", "Water", "Nature", "Electric", "Ice", "Earth", "Shadow", "Light", "Crystal", "Poison"],
@@ -25,11 +27,18 @@ const SURFACE_REGIONS := ["head_surface", "limb_surface", "tail_surface", "wing_
 const SURFACE_CONTROLS := ["fur_length", "fur_density", "relief_depth", "texture_scale", "effect_strength", "effect_size", "effect_density", "effect_speed"]
 const ANATOMY_CONTROLS := ["body_blend", "muscularity", "joint_fullness", "waist_fullness", "neck_fullness", "tail_root", "paw_fullness"]
 
+const FACE_CONTROLS := ["eye_width", "eye_height", "eye_tilt", "brow_size", "muzzle_width", "muzzle_length", "ear_size"]
+const PROPORTION_CONTROLS := ["stance_width", "upper_leg_ratio", "chest_fullness", "posture", "toe_size"]
+
 var defaults: Dictionary = values.duplicate()
 
 func _init() -> void:
 	values.construction = 1
 	values.effect_mode = 0
+	values.pupil = 0
+	values.expression = 0
+	for key in FACE_CONTROLS + PROPORTION_CONTROLS:
+		values[key] = 1.0
 	for key in ANATOMY_CONTROLS:
 		values[key] = 1.0
 	for key in SURFACE_REGIONS:
@@ -45,7 +54,7 @@ func randomize_design(seed_value: int) -> void:
 		if key == "construction":
 			continue
 		values[key] = rng.randi_range(0, OPTIONS[key].size() - 1)
-	for key in ["length", "bulk", "head_size", "legs", "wing_span", "wing_chord", "eye_size"]:
+	for key in ["length", "bulk", "head_size", "legs", "wing_span", "wing_chord", "eye_size"] + FACE_CONTROLS + PROPORTION_CONTROLS:
 		values[key] = rng.randf_range(0.8, 1.25)
 	var hue := rng.randf()
 	values.primary = Color.from_hsv(hue, 0.65, 0.85)
@@ -55,6 +64,10 @@ func randomize_design(seed_value: int) -> void:
 
 func apply_preset(index: int) -> void:
 	values.effect_mode = 0
+	values.pupil = 0
+	values.expression = 0
+	for key in FACE_CONTROLS + PROPORTION_CONTROLS:
+		values[key] = 1.0
 	for key in ANATOMY_CONTROLS:
 		values[key] = 1.0
 	for key in SURFACE_REGIONS:
@@ -136,7 +149,7 @@ func load_design(path: String = "user://creature_design.json") -> Error:
 		elif value is float or value is int:
 			if key == "effect_mode":
 				next[key] = clampi(int(value), 0, 2)
-			elif key in ANATOMY_CONTROLS:
+			elif key in ANATOMY_CONTROLS or key in FACE_CONTROLS or key in PROPORTION_CONTROLS:
 				next[key] = clampf(float(value), 0.6, 1.5)
 			elif key in SURFACE_REGIONS:
 				next[key] = clampi(int(value), 0, OPTIONS.surface.size())
@@ -151,8 +164,8 @@ func load_design(path: String = "user://creature_design.json") -> Error:
 
 
 const REGIONS := {
- "Anatomy": ["construction", "body_blend", "muscularity", "joint_fullness", "waist_fullness", "neck_fullness", "tail_root", "paw_fullness", "archetype", "body", "length", "bulk", "legs", "paws"],
- "Face": ["head", "head_size", "eyes", "eye_size", "eye_color", "snout", "mouth", "ears"],
+ "Anatomy": PROPORTION_CONTROLS + ["construction", "body_blend", "muscularity", "joint_fullness", "waist_fullness", "neck_fullness", "tail_root", "paw_fullness", "archetype", "body", "length", "bulk", "legs", "paws"],
+ "Face": FACE_CONTROLS + ["pupil", "expression", "head", "head_size", "eyes", "eye_size", "eye_color", "snout", "mouth", "ears"],
  "Attachments": ["tail", "horns", "feature", "wings", "wing_span", "wing_chord"],
  "Appearance": ["element", "surface", "markings", "primary", "secondary", "accent"]
 }

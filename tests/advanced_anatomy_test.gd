@@ -1,0 +1,27 @@
+extends SceneTree
+const Definition = preload("res://scripts/creature/definition.gd")
+const Builder = preload("res://scripts/creature/quadruped.gd")
+func _initialize() -> void:
+	call_deferred("_run")
+func _run() -> void:
+	var design := Definition.new()
+	for kind in range(10):
+		design.apply_preset(0)
+		design.values.archetype = kind
+		design.values.pupil = 2
+		design.values.expression = 2
+		design.values.upper_leg_ratio = 1.2
+		var model := Builder.new()
+		root.add_child(model)
+		model.set_process(false)
+		model.rebuild(design.values)
+		for clip in ["Idle", "Walk", "Roar", "Look Around", "Dodge"] + (["Trot", "Creep", "Pounce"] if kind in [0,1,4,5] else []):
+			for fraction in [0.0, 0.25, 0.5, 0.75, 1.0]:
+				model.sample_export_pose(clip, model.export_duration(clip)*fraction)
+				assert(model.body_root.transform.is_finite())
+				for joint in model.joints + model.knees:
+					assert(joint.transform.is_finite())
+		model.free()
+		await process_frame
+	print("Advanced anatomy smoke test complete")
+	quit()
