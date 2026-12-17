@@ -140,12 +140,24 @@ func rebuild(p: Dictionary) -> void:
 			oval(body_root, pos, Vector3(w * 0.85, 0.15, 0.20), accent)
 	for z in [-1.0, 1.0]:
 		for x in [-1.0, 1.0]:
-			var joint := pivot(body_root, Vector3(x * width * 0.72, -0.13, z * 0.43 * length))
+			var joint_pos := Vector3(x * width * 0.72, -0.13, z * 0.43 * length)
+			# Flange / shoulder-hip socket cap fixed to the body:
+			oval(body_root, joint_pos + Vector3(x * 0.02, 0.04, 0), Vector3(0.20 * bulk, 0.22, 0.24), primary)
+			var joint := pivot(body_root, joint_pos)
 			joints.append(joint)
-			oval(joint, Vector3(0, -0.14 * leg, 0), Vector3(0.18 * bulk, 0.28 * leg, 0.21), primary)
-			var knee := pivot(joint, Vector3(0, -0.29 * leg, 0))
+			# Rotating ball joint cap at pivot center to prevent seam opening on rotation:
+			oval(joint, Vector3.ZERO, Vector3(0.18 * bulk, 0.18, 0.19), primary)
+			# Upper leg / thigh segment:
+			oval(joint, Vector3(0, -0.14 * leg, 0), Vector3(0.17 * bulk, 0.28 * leg, 0.20), primary)
+			var knee_pos := Vector3(0, -0.29 * leg, 0)
+			var knee := pivot(joint, knee_pos)
 			knees.append(knee)
-			oval(knee, Vector3(0, -0.10 * leg, 0.015), Vector3(0.13 * bulk, 0.19 * leg, 0.14), primary)
+			# Articulated knee cap (patella) at knee pivot center:
+			oval(knee, Vector3(0, 0, 0.02), Vector3(0.14 * bulk, 0.13, 0.15), primary)
+			# Lower leg / shin segment:
+			oval(knee, Vector3(0, -0.11 * leg, 0.015), Vector3(0.125 * bulk, 0.20 * leg, 0.135), primary)
+			# Ankle / pastern joint blend:
+			oval(knee, Vector3(0, -0.21 * leg, 0.04), Vector3(0.11 * bulk, 0.09 * leg, 0.11), primary)
 			_build_foot(knee, Vector3(0, -0.26 * leg, 0.07), bulk, int(p.paws), secondary, accent)
 	oval(body_root, Vector3(0, 0.20, 0.46 * length), Vector3(w * 0.76, 0.32, 0.31 * length), primary)
 	head_joint = pivot(body_root, Vector3(0, 0.36, 0.59 * length))
@@ -373,15 +385,24 @@ func _build_alternate(p: Dictionary) -> void:
 		oval(body_root, Vector3.ZERO, Vector3(w, 0.48, 0.36 * length), primary)
 		oval(body_root, Vector3(0, -0.04, 0.27), Vector3(w * 0.75, 0.35, 0.14), secondary)
 		for side in [-1.0, 1.0]:
-			var hip := pivot(body_root, Vector3(side * w * 0.65, -0.22, 0))
+			var hip_pos := Vector3(side * w * 0.65, -0.22, 0)
+			oval(body_root, hip_pos + Vector3(side * 0.02, 0.05, 0), Vector3(0.22, 0.20, 0.23), primary)
+			var hip := pivot(body_root, hip_pos)
 			joints.append(hip)
-			oval(hip, Vector3(0, -0.17 * leg, 0), Vector3(0.20, 0.25 * leg, 0.21), primary)
-			var knee := pivot(hip, Vector3(0, -0.32 * leg, 0))
+			oval(hip, Vector3.ZERO, Vector3(0.20, 0.18, 0.20), primary)
+			oval(hip, Vector3(0, -0.17 * leg, 0), Vector3(0.19, 0.25 * leg, 0.20), primary)
+			var knee_pos := Vector3(0, -0.32 * leg, 0)
+			var knee := pivot(hip, knee_pos)
 			knees.append(knee)
+			oval(knee, Vector3(0, 0, 0.02), Vector3(0.14, 0.12, 0.14), primary)
 			oval(knee, Vector3(0, -0.12 * leg, 0), Vector3(0.12, 0.18 * leg, 0.14), primary)
+			oval(knee, Vector3(0, -0.21 * leg, 0.05), Vector3(0.11, 0.08 * leg, 0.12), primary)
 			_build_foot(knee, Vector3(0, -0.25 * leg, 0.12), bulk, int(p.paws), secondary, accent)
-			var arm := pivot(body_root, Vector3(side * w, 0.20, 0.08))
+			var arm_pos := Vector3(side * w, 0.20, 0.08)
+			oval(body_root, arm_pos, Vector3(0.15, 0.16, 0.15), primary)
+			var arm := pivot(body_root, arm_pos)
 			arms.append(arm)
+			oval(arm, Vector3.ZERO, Vector3(0.13, 0.14, 0.13), primary)
 			oval(arm, Vector3(side * 0.10, -0.16, 0.04), Vector3(0.12, 0.23, 0.12), primary)
 			oval(arm, Vector3(side * 0.13, -0.33, 0.09), Vector3(0.13, 0.12, 0.14), secondary)
 	elif archetype == 2:
@@ -488,12 +509,18 @@ func _build_new(p: Dictionary) -> void:
 		oval(body_root, Vector3(0, -0.17, 0.23), Vector3(0.29 * bulk, 0.25, 0.34), secondary)
 		for side in [-1.0, 1.0]:
 			for z in ([0.0] if archetype == 4 else [-0.34, 0.34]):
-				var hip := pivot(body_root, Vector3(side * 0.26 * bulk, -0.16, z * length))
+				var hip_pos := Vector3(side * 0.26 * bulk, -0.16, z * length)
+				oval(body_root, hip_pos + Vector3(side * 0.02, 0.04, 0), Vector3(0.14 * bulk, 0.16, 0.16), primary)
+				var hip := pivot(body_root, hip_pos)
 				joints.append(hip)
+				oval(hip, Vector3.ZERO, Vector3(0.13 * bulk, 0.14, 0.14), primary)
 				oval(hip, Vector3(0, -0.18 * leg, 0), Vector3(0.12, 0.25 * leg, 0.13), primary)
-				var knee := pivot(hip, Vector3(0, -0.28 * leg, 0))
+				var knee_pos := Vector3(0, -0.28 * leg, 0)
+				var knee := pivot(hip, knee_pos)
 				knees.append(knee)
+				oval(knee, Vector3(0, 0, 0.015), Vector3(0.11, 0.10, 0.12), primary)
 				oval(knee, Vector3(0, -0.07 * leg, 0), Vector3(0.105, 0.16 * leg, 0.12), primary)
+				oval(knee, Vector3(0, -0.13 * leg, 0.04), Vector3(0.095, 0.08 * leg, 0.10), primary)
 				_build_foot(knee, Vector3(0, -0.15 * leg, 0.09), bulk, int(p.paws), secondary, accent)
 			var wing := pivot(body_root, Vector3(side * 0.29 * bulk, 0.20, 0))
 			wings.append(wing)
