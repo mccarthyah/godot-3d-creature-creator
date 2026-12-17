@@ -47,7 +47,7 @@ func _ready() -> void:
 	for clip in available:
 		if clip in ["Idle", "Walk", "Run", "Jump", "Fly", "Swim", "Slither", "Trot", "Creep", "Sprint", "Land", "Glide"]:
 			sets["Movement"].append(clip)
-		elif clip in ["Roar", "Look Around", "Threaten", "Sniff"]:
+		elif clip in ["Roar", "Look Around", "Threaten", "Sniff", "Shake Off", "Celebrate", "Wing Display"]:
 			sets["Behaviour"].append(clip)
 		else:
 			sets["Fight"].append(clip)

@@ -1,0 +1,2 @@
+# v0.25.2 — Secondary motion
+Apply over v0.25.1. No deletions. Adds time-based tail, ear, head and wing follow-through, glide extension and five temporary actions. Existing IK solver and Idle/Walk looping rules retained. New clips appear in the existing sprite and GLB selection workflow. Secondary motion is analytic rather than physics-driven so out-of-order export samples remain deterministic. No new limb geometry or terrain IK in this patch. Godot runtime testing not performed; updated smoke test included.

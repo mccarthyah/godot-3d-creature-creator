@@ -15,7 +15,7 @@ func _run() -> void:
 		root.add_child(model)
 		model.set_process(false)
 		model.rebuild(design.values)
-		for clip in ["Idle", "Walk", "Roar", "Look Around", "Dodge", "Headbutt", "Threaten", "Sniff"] + (["Trot", "Creep", "Pounce", "Sprint", "Land"] if kind in [0,1,4,5] else []):
+		for clip in ["Idle", "Walk", "Roar", "Look Around", "Dodge", "Headbutt", "Threaten", "Sniff", "Shake Off", "Celebrate", "Stagger"] + (["Wing Display", "Glide"] if kind in [4,5,8] else []) + (["Claw Swipe"] if kind in [0,1,4,5,8] else []) + (["Trot", "Creep", "Pounce", "Sprint", "Land"] if kind in [0,1,4,5] else []):
 			for fraction in [0.0, 0.25, 0.5, 0.75, 1.0]:
 				model.sample_export_pose(clip, model.export_duration(clip)*fraction)
 				assert(model.body_root.transform.is_finite())

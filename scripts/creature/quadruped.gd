@@ -22,7 +22,7 @@ signal returned_to_base(clip: String)
 var base_motion := "Idle"
 var returning_to_base := false
 
-const CLIP_LENGTHS := {"Walk": TAU / 4.5 * 2.0, "Run": TAU / 8.0 * 3.0, "Jump": PI / 3.0, "Bite": TAU / 5.0, "Fly": 2.8, "Swim": TAU / 4.5 * 2.0, "Slither": TAU / 4.5 * 2.0, "Attack": PI / 5.0, "Damage": PI / 5.0, "Faint": 1.8, "Heavy Attack": 1.15, "Cast": 1.4, "Guard": 1.0, "Trot": TAU / 6.0 * 2.0, "Creep": TAU / 3.0 * 2.0, "Pounce": 1.1, "Roar": 1.6, "Look Around": 2.0, "Dodge": 0.8, "Sprint": TAU / 11.0 * 3.0, "Land": 0.65, "Tail Whip": 1.1, "Headbutt": 0.9, "Threaten": 1.8, "Glide": 2.4, "Sniff": 1.5}
+const CLIP_LENGTHS := {"Walk": TAU / 4.5 * 2.0, "Run": TAU / 8.0 * 3.0, "Jump": PI / 3.0, "Bite": TAU / 5.0, "Fly": 2.8, "Swim": TAU / 4.5 * 2.0, "Slither": TAU / 4.5 * 2.0, "Attack": PI / 5.0, "Damage": PI / 5.0, "Faint": 1.8, "Heavy Attack": 1.15, "Cast": 1.4, "Guard": 1.0, "Trot": TAU / 6.0 * 2.0, "Creep": TAU / 3.0 * 2.0, "Pounce": 1.1, "Roar": 1.6, "Look Around": 2.0, "Dodge": 0.8, "Sprint": TAU / 11.0 * 3.0, "Land": 0.65, "Tail Whip": 1.1, "Headbutt": 0.9, "Threaten": 1.8, "Glide": 2.4, "Sniff": 1.5, "Shake Off": 1.4, "Celebrate": 1.8, "Claw Swipe": 0.85, "Stagger": 1.05, "Wing Display": 1.8}
 var motion := "Idle"
 var restart_requested := false
 var blink_clock := 0.0
@@ -396,6 +396,34 @@ func _process(delta: float) -> void:
 	var action_phase := clampf(clock / float(CLIP_LENGTHS.get(motion, 1.0)), 0.0, 1.0)
 	var action := sin(PI * action_phase)
 	match motion:
+		"Shake Off":
+			body_root.rotation.z = sin(action_phase * TAU * 3.0) * action * 0.12
+			head_joint.rotation.y = sin(action_phase * TAU * 3.0 - 0.65) * action * 0.32
+		"Celebrate":
+			body_root.position.y += pow(sin(action_phase * TAU), 2.0) * action * 0.28
+			head_joint.rotation.x = -0.22 * action
+			for arm in arms:
+				arm.rotation.x -= 0.65 * action
+		"Claw Swipe":
+			var swipe := sin(PI * smoothstep(0.12, 0.9, action_phase))
+			body_root.rotation.y = -0.28 * swipe
+			body_root.position.z = 0.12 * swipe
+			if not arms.is_empty():
+				arms[0].rotation.x -= 0.95 * swipe
+				arms[0].rotation.z += 0.45 * swipe
+			elif not joints.is_empty():
+				joints[0].rotation.x -= 0.75 * swipe
+				if not knees.is_empty():
+					knees[0].rotation.x += 0.55 * swipe
+		"Stagger":
+			body_root.position.z = -0.22 * action
+			body_root.rotation.z = sin(action_phase * TAU * 2.0) * action * 0.18
+			head_joint.rotation.x = 0.25 * action
+		"Wing Display":
+			for i in wings.size():
+				var side := -1.0 if i == 0 else 1.0
+				wings[i].rotation.z = lerpf(wings[i].rotation.z, side * 0.18, action)
+				wings[i].rotation.y += side * 0.12 * action
 		"Land":
 			body_root.position.y -= 0.10 * action
 			body_root.rotation.x = 0.12 * action
@@ -487,6 +515,7 @@ func _process(delta: float) -> void:
 	body_root.rotation.x += (_setting("posture") - 1.0) * 0.28
 	if motion in ["Idle", "Walk", "Trot", "Creep", "Run", "Sprint", "Land"]:
 		_ground_legs()
+	_secondary_motion(action)
 	_update_effects()
 	transition = minf(1.0, transition + delta / (0.45 if returning_to_base or motion == "Idle" else 0.18))
 	if transition < 1.0:
@@ -499,6 +528,36 @@ func _process(delta: float) -> void:
 		pose_start.clear()
 	if is_instance_valid(organic_skin):
 		organic_skin.update_pose()
+
+# Analytic follow-through: depends only on clip time, so preview and export agree.
+func _secondary_motion(envelope: float) -> void:
+	var moving := motion in ["Walk", "Run", "Trot", "Creep", "Sprint"]
+	var rate: float = 11.0 if motion == "Sprint" else 8.0 if motion == "Run" else 6.0 if motion == "Trot" else 3.0 if motion == "Creep" else 4.5
+	var phase := clock * rate
+	var strength := 1.0 if motion in ["Idle", "Walk"] else envelope
+	if moving and archetype in [0, 1, 4, 5, 8, 9]:
+		var weight_shift := sin(phase) * strength
+		# Rotate above the planted feet; do not translate the root after IK.
+		head_joint.rotation.y += weight_shift * 0.045
+		head_joint.rotation.x += sin(phase * 2.0 - 0.5) * 0.035 * strength
+		if archetype in [0, 1, 5]:
+			tail_joint.rotation.y += sin(phase - 0.9) * 0.13 * strength
+			tail_joint.rotation.x += cos(phase * 2.0 - 0.7) * 0.045 * strength
+		for i in ears_nodes.size():
+			ears_nodes[i].rotation.x += sin(phase - 0.8 - float(i) * 0.3) * 0.10 * strength
+	elif motion in ["Pounce", "Jump", "Land", "Dodge", "Headbutt", "Shake Off", "Stagger", "Celebrate", "Claw Swipe"]:
+		var follow := sin(clock * 11.0 - 0.8) * envelope
+		if archetype in [0, 1, 5, 6, 7]:
+			tail_joint.rotation.y += follow * 0.20
+			tail_joint.rotation.x += follow * 0.10
+		for i in ears_nodes.size():
+			ears_nodes[i].rotation.x += follow * 0.18
+		for i in wings.size():
+			wings[i].rotation.z += (-1.0 if i == 0 else 1.0) * follow * 0.09
+	if motion == "Glide":
+		for i in wings.size():
+			var side := -1.0 if i == 0 else 1.0
+			wings[i].rotation.z = lerpf(wings[i].rotation.z, side * (0.10 + sin(clock * 3.0) * 0.045), envelope)
 
 func _ground_legs() -> void:
 	if archetype not in [0, 1, 4, 5]:
