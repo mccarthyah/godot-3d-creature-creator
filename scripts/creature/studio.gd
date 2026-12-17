@@ -262,10 +262,63 @@ func _build_ui() -> void:
 	_label(box, "Drag to orbit • wheel to zoom")
 	box = pages["Generate"]
 	_label(box, "Random seed")
+
+	var seed_row := HBoxContainer.new()
+	seed_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var step_seed = func(delta: int):
+		seed_box.value = clampi(int(seed_box.value) + delta, 0, 2147483647)
+		design.randomize_region(int(seed_box.value), region_picker.get_item_text(region_picker.selected), locked)
+		_sync_controls()
+
+	var btn_prev_100 := Button.new()
+	btn_prev_100.text = "«"
+	btn_prev_100.tooltip_text = "Step seed -100 and generate"
+	btn_prev_100.custom_minimum_size = Vector2(28, 0)
+	btn_prev_100.pressed.connect(func(): step_seed.call(-100))
+	seed_row.add_child(btn_prev_100)
+
+	var btn_prev := Button.new()
+	btn_prev.text = "‹"
+	btn_prev.tooltip_text = "Step seed -1 and generate"
+	btn_prev.custom_minimum_size = Vector2(28, 0)
+	btn_prev.pressed.connect(func(): step_seed.call(-1))
+	seed_row.add_child(btn_prev)
+
 	seed_box = SpinBox.new()
 	seed_box.max_value = 2147483647
 	seed_box.value = 12345
-	box.add_child(seed_box)
+	seed_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	seed_box.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	seed_box.value_changed.connect(func(v: float):
+		design.randomize_region(int(v), region_picker.get_item_text(region_picker.selected), locked)
+		_sync_controls())
+	seed_row.add_child(seed_box)
+
+	var btn_next := Button.new()
+	btn_next.text = "›"
+	btn_next.tooltip_text = "Step seed +1 and generate"
+	btn_next.custom_minimum_size = Vector2(28, 0)
+	btn_next.pressed.connect(func(): step_seed.call(1))
+	seed_row.add_child(btn_next)
+
+	var btn_next_100 := Button.new()
+	btn_next_100.text = "»"
+	btn_next_100.tooltip_text = "Step seed +100 and generate"
+	btn_next_100.custom_minimum_size = Vector2(28, 0)
+	btn_next_100.pressed.connect(func(): step_seed.call(100))
+	seed_row.add_child(btn_next_100)
+
+	var btn_dice := Button.new()
+	btn_dice.text = "🎲"
+	btn_dice.tooltip_text = "Roll random seed"
+	btn_dice.custom_minimum_size = Vector2(32, 0)
+	btn_dice.pressed.connect(func():
+		seed_box.value = randi() % 1000000)
+	seed_row.add_child(btn_dice)
+
+	box.add_child(seed_row)
+
 	var random_button := Button.new()
 	random_button.text = "Generate from seed"
 	box.add_child(random_button)
