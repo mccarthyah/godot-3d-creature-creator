@@ -478,24 +478,11 @@ func _export_choice(box: VBoxContainer, title: String, items: Array[String], sel
 func _build_export(box: VBoxContainer) -> void:
 	_label(box, "GAME ASSET EXPORT")
 	add_child(exporter)
-	export_pixels = _export_choice(box, "Frame pixels", ["32", "64", "128", "256", "512"], 2)
-	export_fps = _export_choice(box, "Frames per second", ["8", "12", "16", "24"], 1)
-	export_directions = _export_choice(box, "Directions", ["1", "4", "8"], 2)
-	export_scope = _export_choice(box, "Animations", ["All available", "Selected animation", "Idle animation"], 0)
-	_label(box, "Camera elevation")
-	export_pitch = SpinBox.new()
-	export_pitch.min_value = 0
-	export_pitch.max_value = 75
-	export_pitch.value = 20
-	box.add_child(export_pitch)
 	export_button = Button.new()
-	export_button.text = "Export sprites (ZIP)"
+	export_button.text = "Export 2D sprites"
+	export_button.custom_minimum_size.y = 56
 	box.add_child(export_button)
 	export_button.pressed.connect(_choose_export_path)
-	var cancel := Button.new()
-	cancel.text = "Cancel sprite export"
-	box.add_child(cancel)
-	cancel.pressed.connect(func(): exporter.cancelled = true)
 	animated_model = CheckBox.new()
 	animated_model.text = "Include 3D animation clips"
 	animated_model.button_pressed = true
@@ -509,34 +496,15 @@ func _build_export(box: VBoxContainer) -> void:
 	exporter.progress.connect(func(message: String): export_status.text = message)
 
 func _choose_export_path() -> void:
-	var dialog := FileDialog.new()
-	dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE
-	dialog.access = FileDialog.ACCESS_FILESYSTEM
-	dialog.add_filter("*.zip", "Creature sprite archive")
-	dialog.current_file = "creature_sprites.zip"
+	var dialog := preload("res://scripts/creature/sprite_dialog.gd").new()
+	dialog.values = design.values.duplicate(true)
+	for i in animations.item_count:
+		dialog.available.append(animations.get_item_text(i))
+	dialog.visibility_changed.connect(func():
+		if not dialog.visible:
+			dialog.queue_free())
 	add_child(dialog)
-	dialog.file_selected.connect(func(path: String):
-		dialog.queue_free()
-		_run_export(path))
-	dialog.canceled.connect(dialog.queue_free)
-	dialog.popup_centered_ratio(0.7)
-
-func _run_export(path: String) -> void:
-	if export_button.disabled:
-		return
-	var clips: Array[String] = []
-	if export_scope.selected == 0:
-		for i in animations.item_count:
-			clips.append(animations.get_item_text(i))
-	elif export_scope.selected == 1:
-		clips.append(animations.get_item_text(animations.selected))
-	else:
-		clips.append("Idle")
-	export_button.disabled = true
-	export_status.text = "Preparing framing..."
-	var result: Error = await exporter.bake(design.values.duplicate(), clips, int(export_pixels.get_item_text(export_pixels.selected)), int(export_fps.get_item_text(export_fps.selected)), int(export_directions.get_item_text(export_directions.selected)), export_pitch.value, path)
-	export_status.text = "Export: " + error_string(result)
-	export_button.disabled = false
+	dialog.popup_centered()
 
 func _choose_model_path() -> void:
 	var dialog := FileDialog.new()
