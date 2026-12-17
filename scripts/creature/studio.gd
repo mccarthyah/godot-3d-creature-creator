@@ -116,12 +116,14 @@ func _refresh() -> void:
 		if kind in [0, 1, 4, 5]:
 			clips.append_array(["Trot", "Creep", "Sprint", "Pounce", "Land"])
 		if kind in [4, 5, 8]:
-			clips.append_array(["Glide", "Wing Display"])
+			clips.append_array(["Glide", "Wing Display", "Takeoff", "Touchdown", "Fold Wings"])
 		if kind in [0, 1, 5, 6, 7]:
 			clips.append("Tail Whip")
 		if kind in [0, 1, 4, 5, 8]:
 			clips.append("Claw Swipe")
-		clips.append_array(["Shake Off", "Celebrate", "Stagger"])
+		clips.append_array(["Shake Off", "Celebrate", "Stagger", "Sleep", "Wake Up"])
+		if kind in [0, 1, 4, 5]:
+			clips.append_array(["Sit", "Eat", "Drink"])
 		clips.append_array(["Headbutt", "Threaten", "Sniff", "Roar", "Look Around", "Dodge", "Attack", "Heavy Attack", "Cast", "Guard", "Damage", "Faint"])
 		for clip in clips:
 			animations.add_item(clip)
@@ -453,7 +455,7 @@ func _page_for(key: String) -> VBoxContainer:
 		return pages["Face"]
 	if key in ["wings", "wing_span", "wing_chord", "tail", "horns", "feature"]:
 		return pages["Attachments"]
-	if key in ["element", "surface", "markings"]:
+	if key in ["element", "surface", "markings", "paint_pattern"]:
 		return pages["Appearance"]
 	return pages["Body"]
 

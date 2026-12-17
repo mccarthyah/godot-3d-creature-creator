@@ -10,12 +10,14 @@ func _run() -> void:
 		design.values.archetype = kind
 		design.values.pupil = 2
 		design.values.expression = 2
+		design.values.paint_pattern = 3
+		design.values.personality = 2
 		design.values.upper_leg_ratio = 1.2
 		var model := Builder.new()
 		root.add_child(model)
 		model.set_process(false)
 		model.rebuild(design.values)
-		for clip in ["Idle", "Walk", "Roar", "Look Around", "Dodge", "Headbutt", "Threaten", "Sniff", "Shake Off", "Celebrate", "Stagger"] + (["Wing Display", "Glide"] if kind in [4,5,8] else []) + (["Claw Swipe"] if kind in [0,1,4,5,8] else []) + (["Trot", "Creep", "Pounce", "Sprint", "Land"] if kind in [0,1,4,5] else []):
+		for clip in ["Idle", "Walk", "Roar", "Look Around", "Dodge", "Headbutt", "Threaten", "Sniff", "Shake Off", "Celebrate", "Stagger", "Sleep", "Wake Up"] + (["Wing Display", "Glide", "Takeoff", "Touchdown", "Fold Wings"] if kind in [4,5,8] else []) + (["Claw Swipe"] if kind in [0,1,4,5,8] else []) + (["Trot", "Creep", "Pounce", "Sprint", "Land", "Sit", "Eat", "Drink"] if kind in [0,1,4,5] else []):
 			for fraction in [0.0, 0.25, 0.5, 0.75, 1.0]:
 				model.sample_export_pose(clip, model.export_duration(clip)*fraction)
 				assert(model.body_root.transform.is_finite())

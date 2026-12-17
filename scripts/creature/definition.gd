@@ -1,6 +1,8 @@
 extends RefCounted
 
 const OPTIONS := {
+ "personality": ["Balanced", "Playful", "Heavy", "Agile", "Timid", "Majestic"],
+ "paint_pattern": ["None", "Stripes", "Spots", "Mottled", "Dorsal gradient", "Veins"],
  "leg_structure": ["Classic", "Digitigrade", "Unguligrade"],
  "pupil": ["Classic", "Round", "Vertical slit", "Horizontal slit", "Glowing"],
  "expression": ["Neutral", "Happy", "Angry", "Worried", "Curious"],
@@ -25,7 +27,7 @@ const OPTIONS := {
 var values: Dictionary = {"wing_span": 1.0, "wing_chord": 1.0, "eye_size": 1.0, "wings": 0, "archetype": 0,"element": 0, "surface": 0,"snout": 0, "mouth": 0, "markings": 0, "paws": 0, "feature": 0, "body": 0, "head": 0, "ears": 0, "tail": 0, "horns": 0, "eyes": 0, "length": 1.0, "bulk": 1.0, "head_size": 1.0, "legs": 1.0, "primary": Color("d77b43"), "secondary": Color("ffe0a5"), "accent": Color("713d58"), "eye_color": Color("58d9c4")}
 
 const SURFACE_REGIONS := ["head_surface", "limb_surface", "tail_surface", "wing_surface", "belly_surface"]
-const SURFACE_CONTROLS := ["fur_length", "fur_density", "relief_depth", "texture_scale", "effect_strength", "effect_size", "effect_density", "effect_speed"]
+const SURFACE_CONTROLS := ["paint_scale", "paint_strength", "paint_rotation", "motion_intensity", "fur_length", "fur_density", "relief_depth", "texture_scale", "effect_strength", "effect_size", "effect_density", "effect_speed"]
 const ANATOMY_CONTROLS := ["body_blend", "muscularity", "joint_fullness", "waist_fullness", "neck_fullness", "tail_root", "paw_fullness"]
 
 const FACE_CONTROLS := ["eye_width", "eye_height", "eye_tilt", "brow_size", "muzzle_width", "muzzle_length", "ear_size"]
@@ -35,6 +37,8 @@ var defaults: Dictionary = values.duplicate()
 
 func _init() -> void:
 	values.construction = 1
+	values.personality = 0
+	values.paint_pattern = 0
 	values.effect_mode = 0
 	values.leg_structure = 0
 	values.pupil = 0
@@ -53,7 +57,7 @@ func randomize_design(seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	for key in OPTIONS:
-		if key == "construction":
+		if key in ["construction", "personality", "paint_pattern"]:
 			continue
 		values[key] = rng.randi_range(0, OPTIONS[key].size() - 1)
 	for key in ["length", "bulk", "head_size", "legs", "wing_span", "wing_chord", "eye_size"] + FACE_CONTROLS + PROPORTION_CONTROLS:
@@ -170,7 +174,7 @@ const REGIONS := {
  "Anatomy": PROPORTION_CONTROLS + ["construction", "body_blend", "muscularity", "joint_fullness", "waist_fullness", "neck_fullness", "tail_root", "paw_fullness", "archetype", "body", "length", "bulk", "legs", "paws", "leg_structure"],
  "Face": FACE_CONTROLS + ["pupil", "expression", "head", "head_size", "eyes", "eye_size", "eye_color", "snout", "mouth", "ears"],
  "Attachments": ["tail", "horns", "feature", "wings", "wing_span", "wing_chord"],
- "Appearance": ["element", "surface", "markings", "primary", "secondary", "accent"]
+ "Appearance": ["paint_pattern", "paint_scale", "paint_strength", "paint_rotation", "element", "surface", "markings", "primary", "secondary", "accent"]
 }
 
 func randomize_region(seed_value: int, region: String, locked: Array[String]) -> void:

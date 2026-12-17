@@ -45,9 +45,9 @@ func _ready() -> void:
 	body.add_child(_settings)
 	sets = {"All animations": available, "Walk only": ["Walk"], "Movement": [], "Fight": [], "Behaviour": []}
 	for clip in available:
-		if clip in ["Idle", "Walk", "Run", "Jump", "Fly", "Swim", "Slither", "Trot", "Creep", "Sprint", "Land", "Glide"]:
+		if clip in ["Idle", "Walk", "Run", "Jump", "Fly", "Swim", "Slither", "Trot", "Creep", "Sprint", "Land", "Glide", "Takeoff", "Touchdown", "Fold Wings"]:
 			sets["Movement"].append(clip)
-		elif clip in ["Roar", "Look Around", "Threaten", "Sniff", "Shake Off", "Celebrate", "Wing Display"]:
+		elif clip in ["Roar", "Look Around", "Threaten", "Sniff", "Sleep", "Wake Up", "Sit", "Eat", "Drink", "Shake Off", "Celebrate"]:
 			sets["Behaviour"].append(clip)
 		else:
 			sets["Fight"].append(clip)

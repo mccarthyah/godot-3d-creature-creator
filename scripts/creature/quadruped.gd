@@ -22,7 +22,7 @@ signal returned_to_base(clip: String)
 var base_motion := "Idle"
 var returning_to_base := false
 
-const CLIP_LENGTHS := {"Walk": TAU / 4.5 * 2.0, "Run": TAU / 8.0 * 3.0, "Jump": PI / 3.0, "Bite": TAU / 5.0, "Fly": 2.8, "Swim": TAU / 4.5 * 2.0, "Slither": TAU / 4.5 * 2.0, "Attack": PI / 5.0, "Damage": PI / 5.0, "Faint": 1.8, "Heavy Attack": 1.15, "Cast": 1.4, "Guard": 1.0, "Trot": TAU / 6.0 * 2.0, "Creep": TAU / 3.0 * 2.0, "Pounce": 1.1, "Roar": 1.6, "Look Around": 2.0, "Dodge": 0.8, "Sprint": TAU / 11.0 * 3.0, "Land": 0.65, "Tail Whip": 1.1, "Headbutt": 0.9, "Threaten": 1.8, "Glide": 2.4, "Sniff": 1.5, "Shake Off": 1.4, "Celebrate": 1.8, "Claw Swipe": 0.85, "Stagger": 1.05, "Wing Display": 1.8}
+const CLIP_LENGTHS := {"Sleep": 3.0, "Wake Up": 1.8, "Sit": 2.4, "Eat": 2.2, "Drink": 2.2, "Takeoff": 1.6, "Touchdown": 1.6, "Fold Wings": 1.6, "Walk": TAU / 4.5 * 2.0, "Run": TAU / 8.0 * 3.0, "Jump": PI / 3.0, "Bite": TAU / 5.0, "Fly": 2.8, "Swim": TAU / 4.5 * 2.0, "Slither": TAU / 4.5 * 2.0, "Attack": PI / 5.0, "Damage": PI / 5.0, "Faint": 1.8, "Heavy Attack": 1.15, "Cast": 1.4, "Guard": 1.0, "Trot": TAU / 6.0 * 2.0, "Creep": TAU / 3.0 * 2.0, "Pounce": 1.1, "Roar": 1.6, "Look Around": 2.0, "Dodge": 0.8, "Sprint": TAU / 11.0 * 3.0, "Land": 0.65, "Tail Whip": 1.1, "Headbutt": 0.9, "Threaten": 1.8, "Glide": 2.4, "Sniff": 1.5, "Shake Off": 1.4, "Celebrate": 1.8, "Claw Swipe": 0.85, "Stagger": 1.05, "Wing Display": 1.8}
 var motion := "Idle"
 var restart_requested := false
 var blink_clock := 0.0
@@ -110,6 +110,8 @@ func part(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color: Color,
 		item.set_meta("organic_role", soft_role)
 		organic_sources.append(item)
 	elif eligible:
+		if style < 4:
+			_paint_mesh(item)
 		if style == 4:
 			ShellFur.attach(item, color, float(surface_settings.get("fur_length", 1.0)), float(surface_settings.get("fur_density", 1.0)))
 		elif style == 5:
@@ -326,6 +328,7 @@ func _finish_organic(p: Dictionary) -> void:
 	var skin := OrganicSkin.new()
 	if skin.build(body_root, organic_sources, p):
 		organic_skin = skin
+		_paint_skin(skin)
 	else:
 		skin.free()
 		for source in organic_sources:
@@ -396,6 +399,19 @@ func _process(delta: float) -> void:
 	var action_phase := clampf(clock / float(CLIP_LENGTHS.get(motion, 1.0)), 0.0, 1.0)
 	var action := sin(PI * action_phase)
 	match motion:
+		"Sleep", "Sit", "Wake Up":
+			var settle := action if motion != "Wake Up" else sin(PI * action_phase) * (1.0 - action_phase)
+			body_root.position.y -= ground_height * (0.28 if motion == "Sit" else 0.40) * settle
+			head_joint.rotation.x += 0.30 * settle
+		"Eat", "Drink":
+			head_joint.rotation.x += (0.45 if motion == "Eat" else 0.62) * action
+			body_root.position.y -= 0.08 * action
+		"Takeoff", "Touchdown", "Fold Wings":
+			var flight := action if motion != "Fold Wings" else 0.0
+			body_root.position.y += flight * 0.55
+			for i in wings.size():
+				var side := -1.0 if i == 0 else 1.0
+				wings[i].rotation.z += side * (sin(clock * 10.0) * 0.65 * flight - 0.45 * action if motion == "Fold Wings" else sin(clock * 10.0) * 0.65 * flight)
 		"Shake Off":
 			body_root.rotation.z = sin(action_phase * TAU * 3.0) * action * 0.12
 			head_joint.rotation.y = sin(action_phase * TAU * 3.0 - 0.65) * action * 0.32
@@ -492,6 +508,8 @@ func _process(delta: float) -> void:
 			opening = 0.48 * maxf(0.0, sin(clock * 5.0))
 		elif motion in ["Roar", "Threaten"]:
 			opening = 0.55 * action
+		elif motion in ["Eat", "Drink"]:
+			opening = 0.16 * action * (1.0 + sin(clock * 12.0))
 		elif motion == "Damage":
 			opening = 0.24 * maxf(0.0, pulse)
 		jaw_joint.rotation.x = opening
@@ -503,7 +521,7 @@ func _process(delta: float) -> void:
 	var openness: float = [1.0, 0.78, 0.68, 1.12, 1.08][expression]
 	for i in eyes_nodes.size():
 		var eye := eyes_nodes[i]
-		eye.scale = Vector3(eye_scale * _setting("eye_width"), eye_scale * _setting("eye_height") * openness * (0.06 if motion == "Faint" and clock > 1.0 else blink), eye_scale)
+		eye.scale = Vector3(eye_scale * _setting("eye_width"), eye_scale * _setting("eye_height") * openness * (0.06 if motion == "Faint" and clock > 1.0 else blink * (1.0 - 0.94 * action if motion == "Sleep" else 1.0)), eye_scale)
 		eye.rotation.z = (-1.0 if i % 2 == 0 else 1.0) * (_setting("eye_tilt") - 1.0) * 0.65
 		if i < brows.size():
 			brows[i].rotation.z += (-1.0 if i % 2 == 0 else 1.0) * float([0.0, -0.12, 0.35, -0.32, 0.16][expression])
@@ -513,7 +531,12 @@ func _process(delta: float) -> void:
 		var breath := sin(clock * (2.0 if motion == "Idle" else 4.5)) * 0.018
 		body_root.scale *= Vector3(1.0+breath, 1.0+breath*0.3, 1.0-breath*0.25)
 	body_root.rotation.x += (_setting("posture") - 1.0) * 0.28
-	if motion in ["Idle", "Walk", "Trot", "Creep", "Run", "Sprint", "Land"]:
+	if motion in ["Walk", "Trot", "Creep", "Run", "Sprint"]:
+		var personality := clampi(int(surface_settings.get("personality", 0)), 0, 5)
+		var gait_weight: float = [1.0, 1.25, 0.65, 0.85, 0.55, 0.75][personality]
+		var sway := sin(clock * 4.5) * 0.025 * gait_weight * _setting("motion_intensity")
+		body_root.rotation.x += sway
+	if motion in ["Idle", "Walk", "Trot", "Creep", "Run", "Sprint", "Land", "Sit", "Sleep", "Wake Up", "Eat", "Drink"]:
 		_ground_legs()
 	_secondary_motion(action)
 	_update_effects()
@@ -534,7 +557,9 @@ func _secondary_motion(envelope: float) -> void:
 	var moving := motion in ["Walk", "Run", "Trot", "Creep", "Sprint"]
 	var rate: float = 11.0 if motion == "Sprint" else 8.0 if motion == "Run" else 6.0 if motion == "Trot" else 3.0 if motion == "Creep" else 4.5
 	var phase := clock * rate
-	var strength := 1.0 if motion in ["Idle", "Walk"] else envelope
+	var personality := clampi(int(surface_settings.get("personality", 0)), 0, 5)
+	var personality_gain: float = [1.0, 1.5, 0.65, 1.2, 0.55, 0.8][personality]
+	var strength := (1.0 if motion in ["Idle", "Walk"] else envelope) * personality_gain * _setting("motion_intensity")
 	if moving and archetype in [0, 1, 4, 5, 8, 9]:
 		var weight_shift := sin(phase) * strength
 		# Rotate above the planted feet; do not translate the root after IK.
@@ -546,7 +571,7 @@ func _secondary_motion(envelope: float) -> void:
 		for i in ears_nodes.size():
 			ears_nodes[i].rotation.x += sin(phase - 0.8 - float(i) * 0.3) * 0.10 * strength
 	elif motion in ["Pounce", "Jump", "Land", "Dodge", "Headbutt", "Shake Off", "Stagger", "Celebrate", "Claw Swipe"]:
-		var follow := sin(clock * 11.0 - 0.8) * envelope
+		var follow := sin(clock * 11.0 - 0.8) * strength
 		if archetype in [0, 1, 5, 6, 7]:
 			tail_joint.rotation.y += follow * 0.20
 			tail_joint.rotation.x += follow * 0.10
@@ -578,7 +603,7 @@ func _ground_legs() -> void:
 		var stance := 0.48 if motion in ["Run", "Sprint"] else 0.64
 		var lift := 0.0
 		var travel := 0.0
-		if motion not in ["Idle", "Land"]:
+		if motion in ["Walk", "Trot", "Creep", "Run", "Sprint"]:
 			if phase < stance:
 				travel = lerpf(stride, -stride, phase / stance)
 			else:
@@ -1239,3 +1264,48 @@ func _animate_special() -> void:
 		body_root.position.y += 0.45 * absf(sin(clock * 3.0))
 	if motion == "Bite":
 		head_joint.rotation.x = sin(clock * 5.0) * 0.23
+
+# Bake procedural pigment into vertex colors, preserving skin weights and indices.
+func _paint_skin(node: Node) -> void:
+	if node is MeshInstance3D and node.skin != null:
+		_paint_mesh(node)
+	for child in node.get_children():
+		_paint_skin(child)
+
+func _paint_mesh(item: MeshInstance3D) -> void:
+	var pattern := int(surface_settings.get("paint_pattern", 0))
+	if pattern == 0 or item.mesh == null:
+		return
+	var source := item.mesh
+	var result := ArrayMesh.new()
+	var bounds := source.get_aabb()
+	var scale_factor := _setting("paint_scale") * 9.0
+	var angle := (_setting("paint_rotation") - 1.0) * PI
+	var tint: Color = surface_settings.get("accent", Color.WHITE)
+	for index in source.get_surface_count():
+		var arrays := source.surface_get_arrays(index)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var original: PackedColorArray = arrays[Mesh.ARRAY_COLOR] if arrays[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+		var material: Material = item.material_override if item.material_override != null else source.surface_get_material(index)
+		if not material is StandardMaterial3D:
+			return
+		var mat := material.duplicate() as StandardMaterial3D
+		var colors := PackedColorArray()
+		for i in vertices.size():
+			var q := (vertices[i] - bounds.get_center()).rotated(Vector3.UP, angle) * scale_factor
+			var mask := 0.0
+			match pattern:
+				1: mask = smoothstep(0.25, 0.8, sin(q.z + sin(q.x * 0.7)))
+				2: mask = 1.0 - smoothstep(0.65, 1.15, Vector3(sin(q.x), sin(q.y), sin(q.z)).length())
+				3: mask = smoothstep(-0.1, 0.7, sin(q.x + q.y) * cos(q.z - q.y) + 0.3 * sin(q.z * 2.1))
+				4: mask = smoothstep(-0.15, 0.8, (vertices[i].y - bounds.position.y) / maxf(bounds.size.y, 0.001))
+				5: mask = smoothstep(0.82, 0.98, cos(q.x + sin(q.z)))
+			var base := original[i] if original.size() == vertices.size() and mat.vertex_color_use_as_albedo else mat.albedo_color
+			colors.append(base.lerp(tint, clampf(mask * _setting("paint_strength"), 0.0, 1.0)))
+		arrays[Mesh.ARRAY_COLOR] = colors
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, source.surface_get_format(index) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		mat.albedo_color = Color.WHITE
+		mat.vertex_color_use_as_albedo = true
+		result.surface_set_material(index, mat)
+	item.material_override = result.surface_get_material(0) if result.get_surface_count() == 1 else null
+	item.mesh = result
