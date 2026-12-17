@@ -1,5 +1,9 @@
 extends Node3D
 
+const ShellFur = preload("res://scripts/creature/fur/shell_fur.gd")
+const ScaleDisplacement = preload("res://scripts/creature/scale_displacement.gd")
+const ChitinShell = preload("res://scripts/creature/chitin_shell.gd")
+
 var joints: Array[Node3D] = []
 var knees: Array[Node3D] = []
 var tail_joint: Node3D
@@ -11,7 +15,7 @@ signal returned_to_base(clip: String)
 var base_motion := "Idle"
 var returning_to_base := false
 
-const CLIP_LENGTHS := {"Walk": TAU / 4.5 * 2.0, "Run": TAU / 8.0 * 3.0, "Jump": PI / 3.0, "Bite": TAU / 5.0, "Fly": 2.8, "Slither": TAU / 4.5 * 2.0, "Attack": PI / 5.0, "Damage": PI / 5.0, "Faint": 1.8}
+const CLIP_LENGTHS := {"Walk": TAU / 4.5 * 2.0, "Run": TAU / 8.0 * 3.0, "Jump": PI / 3.0, "Bite": TAU / 5.0, "Fly": 2.8, "Swim": TAU / 4.5 * 2.0, "Slither": TAU / 4.5 * 2.0, "Attack": PI / 5.0, "Damage": PI / 5.0, "Faint": 1.8, "Heavy Attack": 1.15, "Cast": 1.4, "Guard": 1.0}
 var motion := "Idle"
 var restart_requested := false
 var blink_clock := 0.0
@@ -34,7 +38,10 @@ var transition := 1.0
 var pose_start: Dictionary = {}
 var ground_height := 0.0
 var surface_style := 0
+var surface_settings: Dictionary = {}
+var effect_nodes: Array[Node3D] = []
 var body_color := Color.WHITE
+var surface_textures: Dictionary = {}
 var archetype := 0
 var wings: Array[Node3D] = []
 var segments: Array[Node3D] = []
@@ -42,13 +49,25 @@ var arms: Array[Node3D] = []
 var eye_scale := 1.0
 
 func part(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+	var region := ""
+	var ancestor: Node = parent
+	while ancestor != null and ancestor != self:
+		if ancestor.has_meta("surface_region"):
+			region = str(ancestor.get_meta("surface_region"))
+			break
+		ancestor = ancestor.get_parent()
+	var override_style := int(surface_settings.get(region, 0))
+	var style := surface_style if override_style == 0 else override_style - 1
+	var eligible := color == body_color
+	if region == "belly_surface" and override_style > 0:
+		eligible = true
 	var item := MeshInstance3D.new()
 	item.mesh = mesh
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.roughness = 0.67
-	if color == body_color:
-		match surface_style:
+	if eligible:
+		match style:
 			1: mat.roughness = 0.22
 			2:
 				mat.metallic = 0.75
@@ -57,22 +76,65 @@ func part(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color: Color)
 				mat.emission_enabled = true
 				mat.emission = color
 				mat.emission_energy_multiplier = 0.35
+			_:
+				if style >= 4:
+					_apply_surface(mat, style)
 	item.material_override = mat
 	parent.add_child(item)
 	item.position = pos
 	item.scale = size
+	if eligible:
+		if style == 4:
+			ShellFur.attach(item, color, float(surface_settings.get("fur_length", 1.0)), float(surface_settings.get("fur_density", 1.0)))
+		elif style == 5:
+			ScaleDisplacement.apply(item, float(surface_settings.get("relief_depth", 1.0)), float(surface_settings.get("texture_scale", 1.0)))
+		elif style == 7:
+			ChitinShell.apply(item, float(surface_settings.get("relief_depth", 1.0)))
 	return item
 
 func oval(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
 	return part(parent, MeshFactory.sphere(1.0), pos, size, color)
 
-func pivot(parent: Node3D, pos: Vector3) -> Node3D:
+# Elliptical cross sections produce a continuous, tapered silhouette.
+func _organic_limb(parent: Node3D, end: Vector3, upper: float, lower: float, depth: float, color: Color) -> void:
+	var distance := end.length()
+	if distance < 0.001:
+		return
+	var rows: Array = []
+	# Round the ends outside the joint-to-joint span. Keep full radius at
+	# each pivot so adjacent segments overlap even when the knee bends.
+	for i in range(9):
+		var angle := lerpf(-PI * 0.5, 0.0, float(i) / 8.0)
+		var r := upper * maxf(0.001, cos(angle))
+		rows.append(Vector4(r, upper * sin(angle), r * depth, 0.0))
+	for i in range(1, 17):
+		var t := float(i) / 16.0
+		var r := lerpf(upper, lower, smoothstep(0.0, 1.0, t))
+		rows.append(Vector4(r, t * distance, r * depth, 0.0))
+	for i in range(1, 9):
+		var angle := PI * 0.5 * float(i) / 8.0
+		var r := lower * maxf(0.001, cos(angle))
+		rows.append(Vector4(r, distance + lower * sin(angle), r * depth, 0.0))
+	var limb := part(parent, MeshFactory.profile(rows, 32), Vector3.ZERO, Vector3.ONE, color)
+	var axis := end.normalized()
+	limb.quaternion = Quaternion(Vector3.RIGHT, PI) if axis.dot(Vector3.UP) < -0.99999 else Quaternion(Vector3.UP, axis)
+
+# A rounded joint collar stays with the proximal pivot, covering the hinge
+# without changing the animation hierarchy or introducing runtime skinning.
+func _joint_collar(parent: Node3D, center: Vector3, radius: float, color: Color) -> void:
+	oval(parent, center, Vector3(radius, radius, radius * 1.08), color)
+
+func pivot(parent: Node3D, pos: Vector3, region: String = "") -> Node3D:
 	var node := Node3D.new()
+	if not region.is_empty():
+		node.set_meta("surface_region", region)
 	parent.add_child(node)
 	node.position = pos
 	return node
 
 func rebuild(p: Dictionary) -> void:
+	surface_settings = p.duplicate()
+	effect_nodes.clear()
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -96,6 +158,9 @@ func rebuild(p: Dictionary) -> void:
 	segments.clear()
 	archetype = int(p.get("archetype", 0))
 	eye_scale = float(p.get("eye_size", 1.0))
+	if archetype >= 7:
+		_build_special(p)
+		return
 	if archetype >= 4:
 		_build_new(p)
 		return
@@ -118,19 +183,27 @@ func rebuild(p: Dictionary) -> void:
 	var body_shape := int(p.body)
 	var shape_width: float = [0.85, 1.0, 0.9, 1.25][body_shape]
 	var w := width * shape_width
-	var torso := MeshFactory.sweep(Vector3(0, 0, -0.73 * length), Vector3(0, 0.03, -0.35 * length), Vector3(0, 0.08, 0.42 * length), Vector3(0, 0.18, 0.72 * length), Vector4(0.035, w * 1.65, w * 1.55, 0.08), 1.0, 28)
-	part(body_root, torso, Vector3.ZERO, Vector3(1, 1.1, 1), primary)
-	oval(body_root, Vector3(0, -0.20, 0.08), Vector3(w * 0.78, 0.18, 0.46 * length), secondary)
+	var torso_rows: Array = []
+	for i in range(33):
+		var t := float(i) / 32.0
+		var envelope := pow(maxf(0.0001, sin(PI * t)), 0.55)
+		var chest := 0.92 + 0.16 * exp(-pow((t - 0.72) / 0.20, 2.0))
+		var radius := w * 1.30 * envelope * chest
+		torso_rows.append(Vector4(radius, lerpf(-0.76, 0.76, t) * length, radius * 1.12, -0.09 * t))
+	var torso := part(body_root, MeshFactory.profile(torso_rows, 40), Vector3.ZERO, Vector3.ONE, primary)
+	torso.rotation.x = PI * 0.5
+	oval(pivot(body_root, Vector3.ZERO, "belly_surface"), Vector3(0, -0.20, 0.08), Vector3(w * 0.78, 0.18, 0.46 * length), secondary)
 	for i in 3:
 		var feature := int(p.feature)
-		var pos := Vector3(0, 0.33, 0.30 - i * 0.28)
+		var z_pos := (0.30 - i * 0.28) * length
+		var pos := Vector3(0, _torso_top(z_pos, length, w) - 0.07, z_pos)
 		if feature == 1 or feature == 3:
 			var spike := MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0.10, 0), Vector3(0, 0.22, -0.06), Vector3(0, 0.32, -0.13), Vector4(0.12, 0.10, 0.06, 0.005))
 			part(body_root, spike, pos, Vector3(1, 1, 0.65), accent if feature == 1 else secondary)
 		elif feature in [4, 5]:
 			var crystal := PrismMesh.new()
 			crystal.size = Vector3(0.23, 0.48, 0.22)
-			var gem := part(body_root, crystal, pos + Vector3(0, 0.15, 0), Vector3.ONE, accent)
+			var gem := part(body_root, crystal, pos + Vector3(0, 0.09, 0), Vector3.ONE, accent)
 			gem.rotation.x = -0.25
 			var glow := gem.material_override as StandardMaterial3D
 			glow.emission_enabled = true
@@ -140,28 +213,17 @@ func rebuild(p: Dictionary) -> void:
 			oval(body_root, pos, Vector3(w * 0.85, 0.15, 0.20), accent)
 	for z in [-1.0, 1.0]:
 		for x in [-1.0, 1.0]:
-			var joint_pos := Vector3(x * width * 0.72, -0.13, z * 0.43 * length)
-			# Flange / shoulder-hip socket cap fixed to the body:
-			oval(body_root, joint_pos + Vector3(x * 0.02, 0.04, 0), Vector3(0.20 * bulk, 0.22, 0.24), primary)
-			var joint := pivot(body_root, joint_pos)
+			var joint := pivot(body_root, Vector3(x * w * 0.66, -0.10, z * 0.43 * length), "limb_surface")
 			joints.append(joint)
-			# Rotating ball joint cap at pivot center to prevent seam opening on rotation:
-			oval(joint, Vector3.ZERO, Vector3(0.18 * bulk, 0.18, 0.19), primary)
-			# Upper leg / thigh segment:
-			oval(joint, Vector3(0, -0.14 * leg, 0), Vector3(0.17 * bulk, 0.28 * leg, 0.20), primary)
-			var knee_pos := Vector3(0, -0.29 * leg, 0)
-			var knee := pivot(joint, knee_pos)
+			_organic_limb(joint, Vector3(0, -0.29 * leg, 0), 0.20 * bulk, 0.135 * bulk, 1.12, primary)
+			var knee := pivot(joint, Vector3(0, -0.29 * leg, 0))
 			knees.append(knee)
-			# Articulated knee cap (patella) at knee pivot center:
-			oval(knee, Vector3(0, 0, 0.02), Vector3(0.14 * bulk, 0.13, 0.15), primary)
-			# Lower leg / shin segment:
-			oval(knee, Vector3(0, -0.11 * leg, 0.015), Vector3(0.125 * bulk, 0.20 * leg, 0.135), primary)
-			# Ankle / pastern joint blend:
-			oval(knee, Vector3(0, -0.21 * leg, 0.04), Vector3(0.11 * bulk, 0.09 * leg, 0.11), primary)
+			_organic_limb(knee, Vector3(0, -0.26 * leg, 0.07), 0.135 * bulk, 0.10 * bulk, 1.08, primary)
 			_build_foot(knee, Vector3(0, -0.26 * leg, 0.07), bulk, int(p.paws), secondary, accent)
 	oval(body_root, Vector3(0, 0.20, 0.46 * length), Vector3(w * 0.76, 0.32, 0.31 * length), primary)
-	head_joint = pivot(body_root, Vector3(0, 0.36, 0.59 * length))
+	head_joint = pivot(body_root, Vector3(0, 0.36, 0.59 * length), "head_surface")
 	head_joint.scale = Vector3.ONE * hs
+	_joint_collar(head_joint, Vector3.ZERO, 0.23, primary)
 	oval(head_joint, Vector3(0, 0.13, 0.12), Vector3(0.43, 0.38, 0.38) * _head_shape(int(p.head)), primary)
 	var snout := int(p.get("snout", 0))
 	var muzzle_depth: float = [0.23 + 0.045 * int(p.head), 0.15, 0.39, 0.25, 0.28][snout]
@@ -185,15 +247,8 @@ func rebuild(p: Dictionary) -> void:
 	var marking := int(p.get("markings", 0))
 	if marking == 2:
 		oval(head_joint, Vector3(0, 0.39, 0.35), Vector3(0.08, 0.10, 0.045), accent)
-	elif marking == 1:
-		for side in [-1.0, 1.0]:
-			oval(head_joint, Vector3(side * 0.30, 0.06, 0.40), Vector3(0.07, 0.04, 0.045), accent)
-	elif marking == 3:
-		for side in [-1.0, 1.0]:
-			for i in 3:
-				oval(body_root, Vector3(side * w * 0.94, 0.08, (i - 1) * 0.23 * length), Vector3(0.035, 0.075, 0.08), accent)
 	for side in [-1.0, 1.0]:
-		var eye := pivot(head_joint, Vector3(side * 0.255, 0.20, 0.39))
+		var eye := pivot(head_joint, _anchor(Vector3(0, 0.13, 0.12), Vector3(0.43, 0.38, 0.38) * _head_shape(int(p.head)), Vector3(side * 0.255, 0.20, 0.39), 0.035))
 		eyes_nodes.append(eye)
 		_build_brow(eye, primary, side)
 		eye.scale = Vector3.ONE * eye_scale
@@ -202,13 +257,13 @@ func rebuild(p: Dictionary) -> void:
 		oval(eye, Vector3(0, 0, 0.052), Vector3(0.079, 0.103, 0.035), p.eye_color)
 		oval(eye, Vector3(0, 0, 0.079), Vector3(0.039, 0.075, 0.018), Color("18202c"))
 		oval(eye, Vector3(-0.02, 0.038, 0.094), Vector3(0.022, 0.022, 0.009), Color.WHITE)
-		var ear := pivot(head_joint, Vector3(side * 0.29, 0.39, 0.04))
+		var ear := pivot(head_joint, _anchor(Vector3(0, 0.13, 0.12), Vector3(0.43, 0.38, 0.38) * _head_shape(int(p.head)), Vector3(side * 0.29, 0.39, 0.04), 0.035))
 		ear.rotation.z = -side * (0.30 + 0.19 * int(p.ears))
 		ears_nodes.append(ear)
 		ear_rest.append(ear.rotation.z)
 		_build_ear(ear, int(p.ears), side, primary, secondary)
-		_build_horn(head_joint, int(p.horns), side, Vector3(side * 0.17, 0.42, 0.15), accent)
-	tail_joint = pivot(body_root, Vector3(0, 0.10, -0.59 * length))
+		_build_horn(head_joint, int(p.horns), side, Vector3(side * 0.17, 0.42, 0.15), accent, Vector3(0, 0.13, 0.12), Vector3(0.43, 0.38, 0.38) * _head_shape(int(p.head)))
+	tail_joint = pivot(body_root, Vector3(0, 0.10, -0.52 * length), "tail_surface")
 	var style := int(p.tail)
 	var tl: float = [0.38, 0.82, 1.28, 1.05][style]
 	var rise: float = [0.18, 0.32, 0.16, 0.68][style]
@@ -258,10 +313,31 @@ func _process(delta: float) -> void:
 	head_joint.rotation = Vector3.ZERO
 	_animate_pose(dt)
 	var pulse := sin(clock * 5.0)
+	var action_phase := clampf(clock / float(CLIP_LENGTHS.get(motion, 1.0)), 0.0, 1.0)
+	var action := sin(PI * action_phase)
 	match motion:
 		"Attack":
 			body_root.position.z = 0.22 * maxf(0.0, pulse)
 			head_joint.rotation.x = -0.30 * maxf(0.0, pulse)
+		"Heavy Attack":
+			var strike := sin(PI * smoothstep(0.18, 0.85, action_phase))
+			body_root.position.z = 0.38 * strike
+			body_root.rotation.x = 0.22 * strike
+			head_joint.rotation.x = -0.38 * strike
+			if archetype in [2, 3, 7]:
+				body_root.scale *= Vector3(1.0 + 0.15 * strike, 1.0 - 0.12 * strike, 1.0 + 0.15 * strike)
+			for arm in arms:
+				arm.rotation.x = -0.8 * strike
+		"Cast":
+			body_root.position.y += 0.16 * action
+			head_joint.rotation.x = -0.28 * action
+			for wing in wings:
+				wing.rotation.z *= 1.0 + action
+		"Guard":
+			body_root.position.y -= 0.12 * action
+			head_joint.rotation.x = 0.32 * action
+			for arm in arms:
+				arm.rotation.x = -0.55 * action
 		"Damage":
 			body_root.rotation.z = sin(clock * 16.0) * 0.13 * maxf(0.0, pulse)
 			body_root.position.z = -0.12 * maxf(0.0, pulse)
@@ -275,7 +351,7 @@ func _process(delta: float) -> void:
 		body_root.position.z = 0.0
 	if is_instance_valid(jaw_joint):
 		var opening := 0.015 + 0.012 * sin(clock * 2.0)
-		if motion in ["Attack", "Bite"]:
+		if motion in ["Attack", "Bite", "Heavy Attack"]:
 			opening = 0.48 * maxf(0.0, sin(clock * 5.0))
 		elif motion == "Damage":
 			opening = 0.24 * maxf(0.0, pulse)
@@ -288,6 +364,7 @@ func _process(delta: float) -> void:
 		eye.scale = Vector3(eye_scale, eye_scale * (0.06 if motion == "Faint" and clock > 1.0 else blink), eye_scale)
 	for i in ears_nodes.size():
 		ears_nodes[i].rotation.z = ear_rest[i] + sin(clock * 3.0 + i * PI) * 0.055
+	_update_effects()
 	transition = minf(1.0, transition + delta / (0.45 if returning_to_base or motion == "Idle" else 0.18))
 	if transition < 1.0:
 		var weight := smoothstep(0.0, 1.0, transition)
@@ -302,6 +379,9 @@ func _animate_pose(delta: float) -> void:
 	if not is_instance_valid(body_root):
 		return
 	clock += delta
+	if archetype >= 7:
+		_animate_special()
+		return
 	if archetype >= 4:
 		_animate_new()
 		return
@@ -368,6 +448,33 @@ func _add_element(p: Dictionary) -> void:
 		particles.lifetime = 1.5
 		particles.scale_amount_max = 2.0
 	body_root.add_child(particles)
+	var strength := float(p.get("effect_strength", 1.0))
+	particles.amount = maxi(1, roundi(particles.amount * strength))
+	# Deterministic elemental motes are visible in sprite sampling, unlike CPU particles.
+	for i in range(8):
+		var mote := MeshInstance3D.new()
+		mote.mesh = mesh
+		mote.set_meta("creature_element_fx", true)
+		body_root.add_child(mote)
+		effect_nodes.append(mote)
+
+func _update_effects() -> void:
+	var element := int(surface_settings.get("element", 0))
+	var strength := float(surface_settings.get("effect_strength", 1.0))
+	for i in effect_nodes.size():
+		var mote := effect_nodes[i]
+		var phase := clock * (5.0 if element == 4 else 1.8) + TAU * i / effect_nodes.size()
+		var radius := (0.35 + 0.12 * sin(phase * 2.0)) * strength
+		var lift := sin(phase * 1.5) * 0.20
+		if element in [1, 7, 10]:
+			lift = fposmod(clock * 0.55 + float(i) / 8.0, 1.0) * 0.75
+		elif element in [2, 5]:
+			lift = 0.55 - fposmod(clock * 0.55 + float(i) / 8.0, 1.0) * 0.75
+		mote.position = Vector3(cos(phase) * radius, lift, sin(phase) * radius)
+		mote.scale = Vector3.ONE * (0.55 + 0.45 * absf(sin(phase))) * strength
+		if motion == "Cast":
+			mote.position *= 1.0 + sin(PI * clampf(clock / 1.4, 0.0, 1.0))
+
 
 func _build_alternate(p: Dictionary) -> void:
 	var primary: Color = p.primary
@@ -385,25 +492,16 @@ func _build_alternate(p: Dictionary) -> void:
 		oval(body_root, Vector3.ZERO, Vector3(w, 0.48, 0.36 * length), primary)
 		oval(body_root, Vector3(0, -0.04, 0.27), Vector3(w * 0.75, 0.35, 0.14), secondary)
 		for side in [-1.0, 1.0]:
-			var hip_pos := Vector3(side * w * 0.65, -0.22, 0)
-			oval(body_root, hip_pos + Vector3(side * 0.02, 0.05, 0), Vector3(0.22, 0.20, 0.23), primary)
-			var hip := pivot(body_root, hip_pos)
+			var hip := pivot(body_root, Vector3(side * w * 0.65, -0.22, 0), "limb_surface")
 			joints.append(hip)
-			oval(hip, Vector3.ZERO, Vector3(0.20, 0.18, 0.20), primary)
-			oval(hip, Vector3(0, -0.17 * leg, 0), Vector3(0.19, 0.25 * leg, 0.20), primary)
-			var knee_pos := Vector3(0, -0.32 * leg, 0)
-			var knee := pivot(hip, knee_pos)
+			_organic_limb(hip, Vector3(0, -0.32 * leg, 0), 0.20, 0.125, 1.1, primary)
+			var knee := pivot(hip, Vector3(0, -0.32 * leg, 0))
 			knees.append(knee)
-			oval(knee, Vector3(0, 0, 0.02), Vector3(0.14, 0.12, 0.14), primary)
-			oval(knee, Vector3(0, -0.12 * leg, 0), Vector3(0.12, 0.18 * leg, 0.14), primary)
-			oval(knee, Vector3(0, -0.21 * leg, 0.05), Vector3(0.11, 0.08 * leg, 0.12), primary)
+			_organic_limb(knee, Vector3(0, -0.25 * leg, 0.12), 0.125, 0.09, 1.1, primary)
 			_build_foot(knee, Vector3(0, -0.25 * leg, 0.12), bulk, int(p.paws), secondary, accent)
-			var arm_pos := Vector3(side * w, 0.20, 0.08)
-			oval(body_root, arm_pos, Vector3(0.15, 0.16, 0.15), primary)
-			var arm := pivot(body_root, arm_pos)
+			var arm := pivot(body_root, Vector3(side * w, 0.20, 0.08), "limb_surface")
 			arms.append(arm)
-			oval(arm, Vector3.ZERO, Vector3(0.13, 0.14, 0.13), primary)
-			oval(arm, Vector3(side * 0.10, -0.16, 0.04), Vector3(0.12, 0.23, 0.12), primary)
+			_organic_limb(arm, Vector3(side * 0.13, -0.33, 0.09), 0.145, 0.10, 1.0, primary)
 			oval(arm, Vector3(side * 0.13, -0.33, 0.09), Vector3(0.13, 0.12, 0.14), secondary)
 	elif archetype == 2:
 		oval(body_root, Vector3.ZERO, Vector3(w * 1.45, 0.48, 0.55 * length), primary)
@@ -413,16 +511,24 @@ func _build_alternate(p: Dictionary) -> void:
 		part(body_root, taper, Vector3.ZERO, Vector3(1, 1, length), primary)
 		oval(body_root, Vector3(0, 0.24, 0), Vector3(w * 1.1, 0.32, 0.38 * length), primary)
 		for side in [-1.0, 1.0]:
-			var arm := pivot(body_root, Vector3(side * w * 0.8, 0, 0))
+			var arm := pivot(body_root, Vector3(side * w * 0.8, 0, 0), "limb_surface")
 			arms.append(arm)
 			oval(arm, Vector3(side * 0.17, -0.08, 0), Vector3(0.25, 0.13, 0.15), secondary)
-	head_joint = pivot(body_root, Vector3(0, 0.47 if archetype == 1 else 0.12, 0.14 if archetype == 1 else 0.32))
+	head_joint = pivot(body_root, Vector3(0, 0.47 if archetype == 1 else 0.12, 0.14 if archetype == 1 else 0.32), "head_surface")
 	head_joint.scale = Vector3.ONE * float(p.head_size)
 	if archetype == 1:
+		_joint_collar(head_joint, Vector3(0, -0.09, 0), 0.23, primary)
 		oval(head_joint, Vector3(0, 0.12, 0), Vector3(0.40, 0.35, 0.38) * _head_shape(int(p.head)), primary)
 		oval(head_joint, Vector3(0, -0.02, 0.31), Vector3(0.23, 0.15, 0.15 + 0.04 * int(p.snout)), secondary)
 	for side in [-1.0, 1.0]:
-		var eye := pivot(head_joint, Vector3(side * 0.19, 0.14, 0.29 if archetype == 1 else 0.17))
+		var eye_pos := Vector3(side * 0.19, 0.14, 0.29 if archetype == 1 else 0.17)
+		if archetype == 1:
+			eye_pos = _anchor(Vector3(0, 0.12, 0), Vector3(0.40, 0.35, 0.38) * _head_shape(int(p.head)), eye_pos, 0.035)
+		else:
+			var center := Vector3.ZERO if archetype == 2 else Vector3(0, 0.24, 0)
+			var radii := Vector3(w * 1.45, 0.48, 0.55 * length) if archetype == 2 else Vector3(w * 1.1, 0.32, 0.38 * length)
+			eye_pos = (_anchor(center, radii, head_joint.position + eye_pos * head_joint.scale, 0.035) - head_joint.position) / head_joint.scale
+		var eye := pivot(head_joint, eye_pos)
 		eyes_nodes.append(eye)
 		_build_brow(eye, primary, side)
 		eye.scale = Vector3.ONE * eye_scale
@@ -431,13 +537,26 @@ func _build_alternate(p: Dictionary) -> void:
 		oval(eye, Vector3(0, 0, 0.087), Vector3(0.04, 0.065, 0.018), Color("18202c"))
 		oval(eye, Vector3(-0.02, 0.035, 0.103), Vector3(0.018, 0.018, 0.009), Color.WHITE)
 		if archetype == 1 or int(p.ears) > 0:
-			var ear := oval(head_joint, Vector3(side * 0.28, 0.38, -0.04), Vector3(0.10, 0.14 + 0.06 * int(p.ears), 0.10), primary)
+			var ear_pos := Vector3(side * 0.28, 0.38, -0.04)
+			if archetype == 1:
+				ear_pos = _anchor(Vector3(0, 0.12, 0), Vector3(0.40, 0.35, 0.38) * _head_shape(int(p.head)), ear_pos, 0.035)
+			else:
+				var center := Vector3.ZERO if archetype == 2 else Vector3(0, 0.24, 0)
+				var radii := Vector3(w * 1.45, 0.48, 0.55 * length) if archetype == 2 else Vector3(w * 1.1, 0.32, 0.38 * length)
+				ear_pos = (_anchor(center, radii, head_joint.position + ear_pos * head_joint.scale, 0.035) - head_joint.position) / head_joint.scale
+			var ear := oval(head_joint, ear_pos, Vector3(0.10, 0.14 + 0.06 * int(p.ears), 0.10), primary)
 			ear.rotation.z = -side * 0.45
 			ears_nodes.append(ear)
 			ear_rest.append(ear.rotation.z)
-		_build_horn(head_joint, int(p.horns), side, Vector3(side * 0.15, 0.48, 0), accent)
+		if archetype == 1:
+			_build_horn(head_joint, int(p.horns), side, Vector3(side * 0.15, 0.48, 0), accent, Vector3(0, 0.12, 0), Vector3(0.40, 0.35, 0.38) * _head_shape(int(p.head)))
+		else:
+			# These archetypes have no separate skull: anchor to their body crown.
+			var crown_center := Vector3.ZERO if archetype == 2 else Vector3(0, 0.24, 0)
+			var crown_radii := Vector3(w * 1.45, 0.48, 0.55 * length) if archetype == 2 else Vector3(w * 1.1, 0.32, 0.38 * length)
+			_build_horn(body_root, int(p.horns), side, crown_center + Vector3(side * crown_radii.x * 0.45, crown_radii.y, 0), accent, crown_center, crown_radii)
 	_build_jaw(Vector3(0, -0.08, 0.24 if archetype == 1 else 0.10), 0.17 if archetype == 1 else 0.12, 0.19 if archetype == 1 else 0.10, secondary, int(p.mouth))
-	tail_joint = pivot(body_root, Vector3(0, -0.12, -0.30 * length))
+	tail_joint = pivot(body_root, _anchor(Vector3.ZERO, Vector3(w, 0.48, 0.36 * length), Vector3(0, -0.12, -0.30 * length), 0.09), "tail_surface")
 	if archetype == 1:
 		var tl := 0.45 + 0.22 * int(p.tail)
 		var tail := MeshFactory.sweep(Vector3.ZERO, Vector3(0, -0.10, -tl * 0.35), Vector3(0, -0.05, -tl * 0.75), Vector3(0, 0.12, -tl), Vector4(0.18, 0.14, 0.08, 0.005))
@@ -505,24 +624,18 @@ func _build_new(p: Dictionary) -> void:
 			oval(body_root, Vector3(0, 0.22, 0.36 * length), Vector3(0.24 * bulk, 0.36, 0.29 * length), primary)
 			for i in 4:
 				var spine := MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0.12, 0), Vector3(0, 0.23, -0.08), Vector3(0, 0.28, -0.13), Vector4(0.09, 0.07, 0.04, 0.004))
-				part(body_root, spine, Vector3(0, 0.31, (0.3 - i * 0.19) * length), Vector3.ONE, accent)
+				part(body_root, spine, _anchor(Vector3.ZERO, Vector3(0.38 * bulk, 0.39, 0.58 * length), Vector3(0, 0.31, (0.3 - i * 0.19) * length), 0.07), Vector3.ONE, accent)
 		oval(body_root, Vector3(0, -0.17, 0.23), Vector3(0.29 * bulk, 0.25, 0.34), secondary)
 		for side in [-1.0, 1.0]:
 			for z in ([0.0] if archetype == 4 else [-0.34, 0.34]):
-				var hip_pos := Vector3(side * 0.26 * bulk, -0.16, z * length)
-				oval(body_root, hip_pos + Vector3(side * 0.02, 0.04, 0), Vector3(0.14 * bulk, 0.16, 0.16), primary)
-				var hip := pivot(body_root, hip_pos)
+				var hip := pivot(body_root, Vector3(side * 0.26 * bulk, -0.16, z * length), "limb_surface")
 				joints.append(hip)
-				oval(hip, Vector3.ZERO, Vector3(0.13 * bulk, 0.14, 0.14), primary)
-				oval(hip, Vector3(0, -0.18 * leg, 0), Vector3(0.12, 0.25 * leg, 0.13), primary)
-				var knee_pos := Vector3(0, -0.28 * leg, 0)
-				var knee := pivot(hip, knee_pos)
+				_organic_limb(hip, Vector3(0, -0.28 * leg, 0), 0.145, 0.11, 1.1, primary)
+				var knee := pivot(hip, Vector3(0, -0.28 * leg, 0))
 				knees.append(knee)
-				oval(knee, Vector3(0, 0, 0.015), Vector3(0.11, 0.10, 0.12), primary)
-				oval(knee, Vector3(0, -0.07 * leg, 0), Vector3(0.105, 0.16 * leg, 0.12), primary)
-				oval(knee, Vector3(0, -0.13 * leg, 0.04), Vector3(0.095, 0.08 * leg, 0.10), primary)
+				_organic_limb(knee, Vector3(0, -0.15 * leg, 0.09), 0.11, 0.075, 1.1, primary)
 				_build_foot(knee, Vector3(0, -0.15 * leg, 0.09), bulk, int(p.paws), secondary, accent)
-			var wing := pivot(body_root, Vector3(side * 0.29 * bulk, 0.20, 0))
+			var wing := pivot(body_root, _anchor(Vector3.ZERO, Vector3(0.38 * bulk, 0.39, 0.58 * length), Vector3(side * 0.29 * bulk, 0.20, 0), 0.10), "wing_surface")
 			wings.append(wing)
 			wing.scale = Vector3(float(p.wing_span), 1.0, float(p.wing_chord))
 			var style := int(p.wings)
@@ -546,7 +659,7 @@ func _build_new(p: Dictionary) -> void:
 				for i in [1, 2, 4, 5]:
 					var tip: Vector3 = points[i]
 					part(wing, MeshFactory.sweep(Vector3.ZERO, tip * 0.33, tip * 0.66, tip, Vector4(0.055, 0.045, 0.025, 0.005)), Vector3.ZERO, Vector3.ONE, primary)
-	head_joint = pivot(body_root, Vector3(0, 0.20 if archetype == 6 else 0.36, 0.20 if archetype == 6 else 0.40 * length))
+	head_joint = pivot(body_root, Vector3(0, 0.20 if archetype == 6 else 0.36, 0.20 if archetype == 6 else 0.40 * length), "head_surface")
 	head_joint.scale = Vector3.ONE * float(p.head_size)
 	oval(head_joint, Vector3.ZERO, Vector3(0.34, 0.30, 0.34) * _head_shape(int(p.head)), primary)
 	oval(head_joint, Vector3(0, -0.09, 0.28), Vector3(0.18, 0.11, 0.19 + 0.025 * int(p.snout)), secondary)
@@ -554,7 +667,7 @@ func _build_new(p: Dictionary) -> void:
 	if archetype == 4:
 		part(head_joint, MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0, 0.10), Vector3(0, -0.03, 0.20), Vector3(0, -0.06, 0.28), Vector4(0.14, 0.11, 0.07, 0.005)), Vector3(0, -0.08, 0.28), Vector3.ONE, accent)
 	for side in [-1.0, 1.0]:
-		var eye := pivot(head_joint, Vector3(side * 0.20, 0.10, 0.25))
+		var eye := pivot(head_joint, _anchor(Vector3.ZERO, Vector3(0.34, 0.30, 0.34) * _head_shape(int(p.head)), Vector3(side * 0.20, 0.10, 0.25), 0.035))
 		eyes_nodes.append(eye)
 		_build_brow(eye, primary, side)
 		eye.scale = Vector3.ONE * eye_scale
@@ -563,8 +676,8 @@ func _build_new(p: Dictionary) -> void:
 		oval(eye, Vector3(0, 0, 0.06), Vector3(0.065, 0.085, 0.025), p.eye_color)
 		oval(eye, Vector3(0, 0, 0.08), Vector3(0.03, 0.05, 0.012), Color("18202c"))
 		oval(eye, Vector3(-0.018, 0.027, 0.09), Vector3(0.014, 0.014, 0.008), Color.WHITE)
-		_build_horn(head_joint, int(p.horns), side, Vector3(side * 0.17, 0.32, -0.05), accent)
-	tail_joint = pivot(body_root, Vector3(0, 0, -0.48 * length))
+		_build_horn(head_joint, int(p.horns), side, Vector3(side * 0.17, 0.32, -0.05), accent, Vector3.ZERO, Vector3(0.34, 0.30, 0.34) * _head_shape(int(p.head)))
+	tail_joint = pivot(body_root, Vector3(0, 0, -0.48 * length), "tail_surface")
 	if archetype != 6:
 		var tl := 0.45 + 0.20 * int(p.tail)
 		part(tail_joint, MeshFactory.sweep(Vector3.ZERO, Vector3(0, 0.06, -tl * 0.33), Vector3(0, 0.12, -tl * 0.66), Vector3(0, 0.20, -tl), Vector4(0.16, 0.12, 0.07, 0.005)), Vector3.ZERO, Vector3.ONE, primary)
@@ -596,9 +709,32 @@ func _head_shape(style: int) -> Vector3:
 		3: return Vector3(0.95, 0.92, 1.18)
 	return Vector3.ONE
 
-func _build_horn(parent: Node3D, style: int, side: float, origin: Vector3, color: Color) -> void:
+# Project a preferred attachment direction onto an ellipsoid, with root overlap.
+func _anchor(center: Vector3, radii: Vector3, target: Vector3, inset: float = 0.06) -> Vector3:
+	var direction := target - center
+	if direction.length_squared() < 0.000001:
+		direction = Vector3.UP
+	var surface := center + direction / maxf((direction / radii).length(), 0.001)
+	var normal := ((surface - center) / (radii * radii)).normalized()
+	return surface - normal * inset
+
+# The quadruped torso uses a longitudinal profile rather than an ellipsoid.
+func _torso_top(z: float, length: float, w: float) -> float:
+	var t := clampf((z / length + 0.76) / 1.52, 0.0, 1.0)
+	var envelope := pow(maxf(0.0001, sin(PI * t)), 0.55)
+	var chest := 0.92 + 0.16 * exp(-pow((t - 0.72) / 0.20, 2.0))
+	return w * 1.30 * envelope * chest * 1.12 + 0.09 * t
+
+func _build_horn(parent: Node3D, style: int, side: float, origin: Vector3, color: Color, center: Vector3, radii_head: Vector3) -> void:
 	if style == 0:
 		return
+	# Project onto the actual ellipsoid and bury the root below its surface.
+	var direction := origin - center
+	var normalized := direction / radii_head
+	var surface := center + direction / maxf(normalized.length(), 0.001)
+	var normal := ((surface - center) / (radii_head * radii_head)).normalized()
+	origin = surface - normal * 0.075
+	oval(parent, surface - normal * 0.045, Vector3(0.092, 0.085, 0.092), color)
 	var a := Vector3(0, 0.12, 0)
 	var b := Vector3(side * 0.05, 0.26, -0.03)
 	var c := Vector3(side * 0.08, 0.40, -0.06)
@@ -613,7 +749,8 @@ func _build_horn(parent: Node3D, style: int, side: float, origin: Vector3, color
 		c = Vector3(side * 0.23, 0.48, -0.24)
 	part(parent, MeshFactory.sweep(Vector3.ZERO, a, b, c, radii), origin, Vector3.ONE, color)
 	if style == 3:
-		part(parent, MeshFactory.sweep(a, a + Vector3(side * 0.10, 0.08, 0), a + Vector3(side * 0.17, 0.15, 0), a + Vector3(side * 0.20, 0.25, 0), Vector4(0.055, 0.045, 0.025, 0.004)), origin, Vector3.ONE, color)
+		var branch := Vector3.ZERO.bezier_interpolate(a, b, c, 0.38)
+		part(parent, MeshFactory.sweep(branch, branch + Vector3(side * 0.10, 0.08, 0), branch + Vector3(side * 0.17, 0.15, 0), branch + Vector3(side * 0.20, 0.25, 0), Vector4(0.055, 0.045, 0.025, 0.004)), origin, Vector3.ONE, color)
 
 func _build_ear(parent: Node3D, style: int, side: float, primary: Color, secondary: Color) -> void:
 	match style:
@@ -662,22 +799,85 @@ func _build_foot(parent: Node3D, pos: Vector3, bulk: float, style: int, secondar
 			else:
 				oval(parent, origin, Vector3(0.07 if style == 5 else 0.035, 0.035, 0.12 if style == 5 else 0.085), secondary if style == 5 else accent)
 
+# Baked vertex pigmentation avoids raised decals and follows articulated meshes.
 func _add_extra_markings(p: Dictionary) -> void:
 	var style := int(p.markings)
-	var tint: Color = p.accent
-	if style == 5:
-		var z := 0.39 if archetype == 0 else (0.29 if archetype == 1 else 0.25)
-		oval(head_joint, Vector3(0, 0.28, z), Vector3(0.065, 0.15, 0.045), tint)
-	elif style in [4, 6] and archetype in [0, 5]:
-		var bulk: float = p.bulk
-		var length: float = p.length
-		for i in 3:
-			var z := (i - 1) * 0.21 * length
-			if style == 4:
-				oval(body_root, Vector3(0, 0.36, z), Vector3(0.24 * bulk, 0.045, 0.065), tint)
-			else:
-				for side in [-1.0, 1.0]:
-					oval(body_root, Vector3(side * 0.34 * bulk, 0.12, z), Vector3(0.055, 0.085, 0.095), tint)
+	if style in [0, 2]:
+		return
+	var facial := style in [1, 5]
+	var root: Node3D = head_joint if facial else body_root
+	if facial and archetype in [2, 3]:
+		root = body_root
+	var targets: Array[Node3D] = [root]
+	if not facial and archetype == 6:
+		targets.assign(segments)
+	for target in targets:
+		var chosen: MeshInstance3D = null
+		var largest := 0.0
+		for child in target.get_children():
+			if child is MeshInstance3D:
+				var mat := child.material_override as StandardMaterial3D
+				if mat == null or mat.albedo_color != body_color:
+					continue
+				var size: Vector3 = child.mesh.get_aabb().size * child.scale.abs()
+				var volume := size.x * size.y * size.z
+				if volume > largest:
+					largest = volume
+					chosen = child
+		if chosen != null:
+			_pigment_mesh(chosen, style, p.accent)
+
+func _pigment_mesh(item: MeshInstance3D, style: int, tint: Color) -> void:
+	var source := item.mesh
+	var bounds := source.get_aabb()
+	var half := bounds.size * 0.5
+	var result := ArrayMesh.new()
+	for surface in range(source.get_surface_count()):
+		var arrays := source.surface_get_arrays(surface)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var colors := PackedColorArray()
+		for vertex in vertices:
+			var q := (vertex - bounds.get_center()) / Vector3(maxf(half.x, 0.001), maxf(half.y, 0.001), maxf(half.z, 0.001))
+			q = item.basis.orthonormalized() * q
+			var mask := 0.0
+			match style:
+				1: mask = (1.0 - smoothstep(0.12, 0.30, Vector2(absf(q.x) - 0.65, q.y + 0.12).length())) * smoothstep(0.25, 0.65, q.z)
+				3: mask = (1.0 - smoothstep(0.12, 0.30, Vector2(q.y - 0.05, sin(q.z * 8.0) * 0.45).length())) * smoothstep(0.45, 0.8, absf(q.x))
+				4: mask = smoothstep(0.25, 0.7, q.y) * smoothstep(0.35, 0.8, cos(q.z * 10.0))
+				5: mask = (1.0 - smoothstep(0.10, 0.28, absf(q.x))) * smoothstep(0.05, 0.35, q.y) * smoothstep(0.15, 0.55, q.z)
+				6: mask = smoothstep(0.45, 0.8, absf(q.x)) * smoothstep(0.1, 0.8, cos(q.z * 13.0) * cos(q.y * 12.0))
+			colors.append(body_color.lerp(tint, mask))
+		arrays[Mesh.ARRAY_COLOR] = colors
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	item.mesh = result
+	var mat := item.material_override as StandardMaterial3D
+	mat.albedo_color = Color.WHITE
+	mat.vertex_color_use_as_albedo = true
+
+# Tileable PBR maps imported as actual PNG assets. Shared across creature parts.
+func _apply_surface(mat: StandardMaterial3D, style: int) -> void:
+	if not surface_textures.has(style):
+		var maps: Dictionary = {}
+		for channel in ["albedo", "normal", "roughness", "ao", "metallic"]:
+			var path := "res://textures/creature/%d_%s.png" % [style, channel]
+			maps[channel] = load(path) as Texture2D
+		surface_textures[style] = maps
+	var maps: Dictionary = surface_textures[style]
+	mat.albedo_texture = maps["albedo"]
+	mat.normal_enabled = true
+	mat.normal_texture = maps["normal"]
+	mat.normal_scale = float({4: 0.35, 5: 0.45, 6: 0.45, 7: 0.4, 8: 0.8, 9: 0.55, 10: 0.75, 11: 0.35}.get(style, 0.5))
+	mat.roughness = 1.0
+	mat.roughness_texture = maps["roughness"]
+	mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	mat.ao_enabled = true
+	mat.ao_texture = maps["ao"]
+	mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	mat.metallic = 1.0 if style == 11 else 0.0
+	mat.metallic_texture = maps["metallic"]
+	mat.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3.ONE * 1.5 * float(surface_settings.get("texture_scale", 1.0))
 
 ## Sample without automatic recovery or transition blending; used by isolated export rig.
 func export_duration(clip: String) -> float:
@@ -700,3 +900,103 @@ func sample_export_pose(clip: String, seconds: float) -> void:
 	export_sampling = true
 	_process(0.0)
 	export_sampling = false
+
+
+func _build_special(p: Dictionary) -> void:
+	var primary: Color = p.primary
+	var secondary: Color = p.secondary
+	var accent: Color = p.accent
+	var length: float = p.length
+	var bulk: float = p.bulk
+	var leg: float = p.legs
+	body_color = primary
+	surface_style = int(p.surface)
+	ground_height = 0.85 if archetype == 7 else 0.60 * leg
+	body_root = pivot(self, Vector3(0, ground_height, 0))
+	tail_joint = pivot(body_root, Vector3(0, 0, -0.48 * length), "tail_surface")
+	if archetype == 7:
+		oval(body_root, Vector3.ZERO, Vector3(0.29 * bulk, 0.43 * bulk, 0.67 * length), primary)
+		oval(body_root, Vector3(0, -0.24, 0.06), Vector3(0.23 * bulk, 0.22, 0.48 * length), secondary)
+		var tl := 0.32 + 0.12 * int(p.tail)
+		_organic_limb(tail_joint, Vector3(0, 0, -tl), 0.18, 0.09, 0.8, primary)
+		for side in [-1.0, 1.0]:
+			var fin := oval(tail_joint, Vector3(0, side * 0.17, -tl), Vector3(0.055, 0.26, 0.20), accent)
+			fin.rotation.x = side * 0.55
+			var wing := pivot(body_root, _anchor(Vector3.ZERO, Vector3(0.29 * bulk, 0.43 * bulk, 0.67 * length), Vector3(side * 0.23 * bulk, -0.08, 0.08), 0.08), "wing_surface")
+			wings.append(wing)
+			oval(wing, Vector3(side * 0.20, 0, -0.12), Vector3(0.28 * float(p.wing_span), 0.055, 0.19 * float(p.wing_chord)), accent)
+		oval(body_root, _anchor(Vector3.ZERO, Vector3(0.29 * bulk, 0.43 * bulk, 0.67 * length), Vector3(0, 0.36, -0.10), 0.06), Vector3(0.055, 0.24, 0.22), accent)
+	elif archetype == 8:
+		oval(body_root, Vector3(0, 0, -0.42 * length), Vector3(0.35 * bulk, 0.31, 0.49 * length), primary)
+		oval(body_root, Vector3(0, 0, 0.12), Vector3(0.25 * bulk, 0.25, 0.32), secondary)
+		for i in 3:
+			oval(body_root, Vector3(0, 0.22, (-0.18 - i * 0.19) * length), Vector3(0.29 * bulk, 0.13, 0.11), accent)
+		for side in [-1.0, 1.0]:
+			for i in 3:
+				var hip := pivot(body_root, Vector3(side * 0.20 * bulk, -0.06, (0.24 - i * 0.24) * length), "limb_surface")
+				joints.append(hip)
+				_organic_limb(hip, Vector3(side * 0.34, -0.05, 0), 0.09, 0.07, 1.0, primary)
+				var knee := pivot(hip, Vector3(side * 0.34, -0.05, 0))
+				knees.append(knee)
+				_organic_limb(knee, Vector3(side * 0.16, -0.44 * leg, 0), 0.075, 0.025, 1.0, accent)
+			var wing := pivot(body_root, _anchor(Vector3(0, 0, -0.42 * length), Vector3(0.35 * bulk, 0.31, 0.49 * length), Vector3(side * 0.16, 0.22, -0.16), 0.10), "wing_surface")
+			wings.append(wing)
+			oval(wing, Vector3(side * 0.27, 0, -0.22), Vector3(0.35 * float(p.wing_span), 0.045, 0.32 * float(p.wing_chord)), secondary)
+	else:
+		oval(body_root, Vector3.ZERO, Vector3(0.35 * bulk, 0.48 * length, 0.32 * bulk), primary)
+		for side in [-1.0, 1.0]:
+			var arm := pivot(body_root, _anchor(Vector3.ZERO, Vector3(0.35 * bulk, 0.48 * length, 0.32 * bulk), Vector3(side * 0.25, 0.14, 0), 0.08), "limb_surface")
+			arms.append(arm)
+			oval(arm, Vector3(side * 0.20, -0.10, 0), Vector3(0.29, 0.09, 0.16), secondary)
+			for z in [-0.18, 0.18]:
+				var hip := pivot(body_root, Vector3(side * 0.16, -0.25, z), "limb_surface")
+				joints.append(hip)
+				_organic_limb(hip, Vector3(side * 0.16, -0.32 * leg, 0.16), 0.15, 0.045, 1.2, accent)
+	head_joint = pivot(body_root, Vector3(0, 0.40 if archetype == 9 else 0.06, 0.39 * length if archetype != 9 else 0.10), "head_surface")
+	head_joint.scale = Vector3.ONE * float(p.head_size)
+	oval(head_joint, Vector3.ZERO, Vector3(0.30, 0.28, 0.30) * _head_shape(int(p.head)), primary)
+	oval(head_joint, Vector3(0, -0.09, 0.23), Vector3(0.16, 0.10, 0.12 + 0.025 * int(p.snout)), secondary)
+	_build_jaw(Vector3(0, -0.14, 0.18), 0.13, 0.14, secondary, int(p.mouth))
+	for side in [-1.0, 1.0]:
+		var eye := pivot(head_joint, _anchor(Vector3.ZERO, Vector3(0.30, 0.28, 0.30) * _head_shape(int(p.head)), Vector3(side * 0.19, 0.09, 0.23), 0.035))
+		eyes_nodes.append(eye)
+		eye.rotation.y = side * 0.4
+		oval(eye, Vector3.ZERO, Vector3(0.10, 0.11 - 0.012 * int(p.eyes), 0.07), Color.WHITE)
+		oval(eye, Vector3(0, 0, 0.06), Vector3(0.065, 0.075, 0.025), p.eye_color)
+		oval(eye, Vector3(0, 0, 0.08), Vector3(0.03, 0.045, 0.012), Color("18202c"))
+		_build_brow(eye, primary, side)
+		_build_horn(head_joint, int(p.horns), side, Vector3(side * 0.15, 0.26, 0), accent, Vector3.ZERO, Vector3(0.30, 0.28, 0.30) * _head_shape(int(p.head)))
+		if archetype == 8:
+			part(head_joint, MeshFactory.sweep(Vector3.ZERO, Vector3(side * 0.06, 0.15, 0), Vector3(side * 0.14, 0.27, 0.05), Vector3(side * 0.20, 0.34, 0.10), Vector4(0.035, 0.025, 0.018, 0.008)), Vector3(side * 0.13, 0.20, 0.04), Vector3.ONE, accent)
+	if archetype == 9:
+		for i in 7:
+			var petal := pivot(head_joint, Vector3.ZERO)
+			petal.rotation.z = TAU * float(i) / 7.0
+			oval(petal, Vector3(0, 0.34, -0.06), Vector3(0.15, 0.25, 0.08), accent)
+	_add_extra_markings(p)
+	_add_element(p)
+
+func _animate_special() -> void:
+	var moving := motion in ["Walk", "Run", "Swim"]
+	var phase := clock * (8.0 if motion == "Run" else 4.5)
+	body_root.position.y = ground_height + sin(clock * 2.0) * 0.025
+	if archetype == 7:
+		body_root.rotation.y = sin(phase) * (0.12 if moving else 0.025)
+		tail_joint.rotation.y = sin(phase - 0.7) * (0.55 if moving else 0.12)
+	else:
+		for i in joints.size():
+			var stride := sin(phase + PI * float(i % 2))
+			joints[i].rotation.x = stride * 0.35 if moving else 0.0
+			if i < knees.size():
+				knees[i].rotation.x = maxf(0.0, -stride) * 0.35 if moving else 0.0
+		for i in arms.size():
+			arms[i].rotation.z = sin(phase + PI * i) * (0.35 if moving else 0.08)
+	for i in wings.size():
+		var side := -1.0 if i == 0 else 1.0
+		wings[i].rotation.z = side * sin(clock * (12.0 if motion == "Fly" else 4.5)) * (0.55 if moving or motion == "Fly" else 0.08)
+	if motion == "Fly":
+		body_root.position.y += 0.55 * sin(PI * clampf(clock / 2.8, 0.0, 1.0))
+	elif motion == "Jump":
+		body_root.position.y += 0.45 * absf(sin(clock * 3.0))
+	if motion == "Bite":
+		head_joint.rotation.x = sin(clock * 5.0) * 0.23
