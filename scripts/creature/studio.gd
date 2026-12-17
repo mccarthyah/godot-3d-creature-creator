@@ -90,7 +90,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		pitch = clampf(pitch + event.relative.y * 0.008, -0.1, 1.2)
 		_update_camera()
 
+var rebuild_ticket := 0
+func _schedule_refresh() -> void:
+	rebuild_ticket += 1
+	var ticket := rebuild_ticket
+	await get_tree().create_timer(0.16).timeout
+	if ticket == rebuild_ticket:
+		_refresh()
+
 func _refresh() -> void:
+	rebuild_ticket += 1
 	var old_base: String = creature.base_motion
 	creature.rebuild(design.values)
 	var kind := int(design.values.archetype)
@@ -114,6 +123,21 @@ func _refresh() -> void:
 		_select_motion_label("Walk")
 	else:
 		_select_motion_label("Idle")
+	for key in Definition.ANATOMY_CONTROLS:
+		if controls.has(key):
+			var enabled: bool = int(design.values.construction) != 0
+			if key == "waist_fullness":
+				enabled = enabled and kind == 0
+			elif key == "neck_fullness":
+				enabled = enabled and kind in [0,1,5]
+			elif key == "tail_root":
+				enabled = enabled and kind in [0,1,4,5,7]
+			elif key == "paw_fullness":
+				enabled = enabled and kind in [0,1,4,5]
+			elif key in ["muscularity","joint_fullness"]:
+				enabled = enabled and kind in [0,1,4,5,7,8,9]
+			controls[key].visible = enabled
+			control_labels[key].visible = enabled
 	for key in ["legs", "paws", "tail", "head", "snout", "markings", "wings", "ears", "mouth", "feature", "eyes", "body", "wing_span", "wing_chord"]:
 		if controls.has(key):
 			var visible_for_kind: bool = kind == 0 or (kind == 1 and key not in ["paws", "markings"])
@@ -159,7 +183,7 @@ func _build_ui() -> void:
 	page_stack = VBoxContainer.new()
 	page_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	shell.add_child(page_stack)
-	for title in ["Body", "Face", "Attachments", "Appearance", "Generate", "Library", "Export"]:
+	for title in ["Body", "Face", "Attachments", "Appearance", "Effects", "Generate", "Library", "Export"]:
 		var tab := Button.new()
 		tab.text = title
 		tab.toggle_mode = true
@@ -181,10 +205,11 @@ func _build_ui() -> void:
 	var box: VBoxContainer
 	for key in Definition.OPTIONS:
 		box = _page_for(key)
-		control_labels[key] = _label(box, key.capitalize())
+		control_labels[key] = _label(box, "Body construction" if key == "construction" else key.capitalize())
 		var option := OptionButton.new()
 		for title in Definition.OPTIONS[key]:
 			option.add_item(title)
+		option.select(int(design.values[key]))
 		box.add_child(option)
 		controls[key] = option
 		option.item_selected.connect(func(index: int):
@@ -206,7 +231,31 @@ func _build_ui() -> void:
 		controls[key] = slider
 		slider.value_changed.connect(func(value: float):
 			design.values[key] = value
-			_refresh())
+			_schedule_refresh())
+	box = pages["Body"]
+	var anatomy_toggle := Button.new()
+	anatomy_toggle.text = "Organic shaping ▸"
+	anatomy_toggle.toggle_mode = true
+	box.add_child(anatomy_toggle)
+	var anatomy_group := VBoxContainer.new()
+	anatomy_group.hide()
+	box.add_child(anatomy_group)
+	anatomy_toggle.toggled.connect(func(open: bool):
+		anatomy_group.visible = open
+		anatomy_toggle.text = "Organic shaping ▾" if open else "Organic shaping ▸")
+	for key in Definition.ANATOMY_CONTROLS:
+		control_labels[key] = _label(anatomy_group, key.replace("_"," ").capitalize())
+		var slider := HSlider.new()
+		slider.min_value = 0.6
+		slider.max_value = 1.5
+		slider.step = 0.05
+		slider.custom_minimum_size.y = 34
+		slider.value = design.values[key]
+		anatomy_group.add_child(slider)
+		controls[key] = slider
+		slider.value_changed.connect(func(value: float):
+			design.values[key] = value
+			_schedule_refresh())
 	box = pages["Appearance"]
 	_label(box, "Regional materials")
 	for key in Definition.SURFACE_REGIONS:
@@ -222,6 +271,7 @@ func _build_ui() -> void:
 			_refresh())
 	_label(box, "Surface and effect tuning")
 	for key in Definition.SURFACE_CONTROLS:
+		box = pages["Effects"] if key.begins_with("effect_") else pages["Appearance"]
 		control_labels[key] = _label(box, key.capitalize())
 		var slider := HSlider.new()
 		slider.min_value = 0.25
@@ -233,6 +283,16 @@ func _build_ui() -> void:
 		slider.drag_ended.connect(func(_changed: bool):
 			design.values[key] = slider.value
 			_refresh())
+	box = pages["Effects"]
+	_label(box, "Visibility")
+	var effect_mode := OptionButton.new()
+	for label in ["Always", "Combat only", "Off"]:
+		effect_mode.add_item(label)
+	box.add_child(effect_mode)
+	controls["effect_mode"] = effect_mode
+	effect_mode.item_selected.connect(func(index: int):
+		design.values.effect_mode = index
+		_refresh())
 	box = pages["Appearance"]
 	for key in ["primary", "secondary", "accent", "eye_color"]:
 		control_labels[key] = _label(box, key.capitalize())

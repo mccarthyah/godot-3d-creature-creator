@@ -11,9 +11,9 @@ func _bounds(node: Node3D) -> AABB:
 	var found := false
 	for child in node.find_children("*", "MeshInstance3D", true, false):
 		var mesh := child as MeshInstance3D
-		if mesh.mesh == null:
+		if mesh.mesh == null or not mesh.is_visible_in_tree():
 			continue
-		var bounds: AABB = mesh.global_transform * mesh.get_aabb()
+		var bounds: AABB = mesh.global_transform * (mesh.custom_aabb if mesh.custom_aabb.size.length_squared() > 0.0 else mesh.get_aabb())
 		result = result.merge(bounds) if found else bounds
 		found = true
 	return result
@@ -162,6 +162,9 @@ func export_model(values: Dictionary, path: String, clips: Array[String] = [], f
 	for child in model.find_children("*", "MeshInstance3D", true, false):
 		if child.has_meta("creature_fur_shell") or child.has_meta("creature_element_fx"):
 			child.free()
+	for child in model.find_children("*", "Node3D", true, false):
+		if child.has_meta("creature_element_root"):
+			child.free()
 	# Bake per-instance overrides into independent mesh resources for glTF.
 	for child in model.find_children("*", "MeshInstance3D", true, false):
 		var instance := child as MeshInstance3D
@@ -180,7 +183,9 @@ func export_model(values: Dictionary, path: String, clips: Array[String] = [], f
 		var library := AnimationLibrary.new()
 		var nodes := model.find_children("*", "Node3D", true, false)
 		for i in nodes.size():
-			nodes[i].name = "Part_%04d" % i
+			if not nodes[i] is Skeleton3D:
+				nodes[i].name = "Part_%04d" % i
+		var skeletons := model.find_children("*", "Skeleton3D", true, false)
 		for clip in clips:
 			var animation := Animation.new()
 			animation.length = model.export_duration(clip)
@@ -191,6 +196,16 @@ func export_model(values: Dictionary, path: String, clips: Array[String] = [], f
 					var track := animation.add_track(type)
 					animation.track_set_path(track, model.get_path_to(node))
 					tracks.append(track)
+			var bone_tracks: Array[Dictionary] = []
+			for node in skeletons:
+				var skeleton := node as Skeleton3D
+				for bone in skeleton.get_bone_count():
+					var bundle := {"rig": skeleton, "bone": bone, "tracks": []}
+					for type in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
+						var track := animation.add_track(type)
+						animation.track_set_path(track, NodePath(str(model.get_path_to(skeleton))+":"+str(skeleton.get_bone_name(bone))))
+						bundle.tracks.append(track)
+					bone_tracks.append(bundle)
 			var steps := maxi(1, ceili(animation.length * fps))
 			for frame in range(steps + 1):
 				var time := animation.length * float(frame) / steps
@@ -200,6 +215,12 @@ func export_model(values: Dictionary, path: String, clips: Array[String] = [], f
 					animation.position_track_insert_key(tracks[i * 3], time, node.position)
 					animation.rotation_track_insert_key(tracks[i * 3 + 1], time, node.quaternion)
 					animation.scale_track_insert_key(tracks[i * 3 + 2], time, node.scale)
+				for bundle in bone_tracks:
+					var skeleton: Skeleton3D = bundle.rig
+					var bone: int = bundle.bone
+					animation.position_track_insert_key(bundle.tracks[0],time,skeleton.get_bone_pose_position(bone))
+					animation.rotation_track_insert_key(bundle.tracks[1],time,skeleton.get_bone_pose_rotation(bone))
+					animation.scale_track_insert_key(bundle.tracks[2],time,skeleton.get_bone_pose_scale(bone))
 			library.add_animation(clip, animation)
 		player.add_animation_library("", library)
 		model.sample_export_pose("Idle", 0.0)

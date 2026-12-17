@@ -1,6 +1,7 @@
 extends RefCounted
 
 const OPTIONS := {
+ "construction": ["Classic", "Organic", "Sculpted"],
  "archetype": ["Quadruped", "Biped", "Blob", "Floating", "Avian", "Dragon", "Serpentine", "Aquatic", "Insectoid", "Plant"],
  "element": ["Neutral", "Fire", "Water", "Nature", "Electric", "Ice", "Earth", "Shadow", "Light", "Crystal", "Poison"],
  "wings": ["Feathered", "Membrane", "Fin"],
@@ -21,11 +22,16 @@ const OPTIONS := {
 var values: Dictionary = {"wing_span": 1.0, "wing_chord": 1.0, "eye_size": 1.0, "wings": 0, "archetype": 0,"element": 0, "surface": 0,"snout": 0, "mouth": 0, "markings": 0, "paws": 0, "feature": 0, "body": 0, "head": 0, "ears": 0, "tail": 0, "horns": 0, "eyes": 0, "length": 1.0, "bulk": 1.0, "head_size": 1.0, "legs": 1.0, "primary": Color("d77b43"), "secondary": Color("ffe0a5"), "accent": Color("713d58"), "eye_color": Color("58d9c4")}
 
 const SURFACE_REGIONS := ["head_surface", "limb_surface", "tail_surface", "wing_surface", "belly_surface"]
-const SURFACE_CONTROLS := ["fur_length", "fur_density", "relief_depth", "texture_scale", "effect_strength"]
+const SURFACE_CONTROLS := ["fur_length", "fur_density", "relief_depth", "texture_scale", "effect_strength", "effect_size", "effect_density", "effect_speed"]
+const ANATOMY_CONTROLS := ["body_blend", "muscularity", "joint_fullness", "waist_fullness", "neck_fullness", "tail_root", "paw_fullness"]
 
 var defaults: Dictionary = values.duplicate()
 
 func _init() -> void:
+	values.construction = 1
+	values.effect_mode = 0
+	for key in ANATOMY_CONTROLS:
+		values[key] = 1.0
 	for key in SURFACE_REGIONS:
 		values[key] = 0
 	for key in SURFACE_CONTROLS:
@@ -36,6 +42,8 @@ func randomize_design(seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	for key in OPTIONS:
+		if key == "construction":
+			continue
 		values[key] = rng.randi_range(0, OPTIONS[key].size() - 1)
 	for key in ["length", "bulk", "head_size", "legs", "wing_span", "wing_chord", "eye_size"]:
 		values[key] = rng.randf_range(0.8, 1.25)
@@ -46,6 +54,9 @@ func randomize_design(seed_value: int) -> void:
 	values.eye_color = Color.from_hsv(fposmod(hue + 0.5, 1.0), 0.55, 0.95)
 
 func apply_preset(index: int) -> void:
+	values.effect_mode = 0
+	for key in ANATOMY_CONTROLS:
+		values[key] = 1.0
 	for key in SURFACE_REGIONS:
 		values[key] = 0
 	for key in SURFACE_CONTROLS:
@@ -69,7 +80,8 @@ func apply_preset(index: int) -> void:
 		[3, 1, 0, 0, 0, 1, 0.9, 1.35, 1.0, 0.75, "93664a", "e0bc8d", "513b32", 2],
 		[1, 3, 0, 3, 2, 3, 1.25, 1.0, 0.85, 0.8, "478e72", "b8d69a", "305c59", 1]]
 	for key in OPTIONS:
-		values[key] = 0
+		if key != "construction":
+			values[key] = 0
 	var row: Array = presets[index]
 	var keys := ["body", "head", "ears", "tail", "horns", "eyes", "length", "bulk", "head_size", "legs", "primary", "secondary", "accent", "feature"]
 	for i in keys.size():
@@ -108,6 +120,8 @@ func load_design(path: String = "user://creature_design.json") -> Error:
 	if not parsed is Dictionary:
 		return ERR_INVALID_DATA
 	var next := defaults.duplicate()
+	# Legacy saved designs preserve their exact modular anatomy.
+	next.construction = 0
 	for key in ["wing_span", "wing_chord", "eye_size"]:
 		next[key] = 1.0
 	next.archetype = 0
@@ -120,7 +134,11 @@ func load_design(path: String = "user://creature_design.json") -> Error:
 				return ERR_INVALID_DATA
 			next[key] = Color.html(value)
 		elif value is float or value is int:
-			if key in SURFACE_REGIONS:
+			if key == "effect_mode":
+				next[key] = clampi(int(value), 0, 2)
+			elif key in ANATOMY_CONTROLS:
+				next[key] = clampf(float(value), 0.6, 1.5)
+			elif key in SURFACE_REGIONS:
 				next[key] = clampi(int(value), 0, OPTIONS.surface.size())
 			elif key in SURFACE_CONTROLS:
 				next[key] = clampf(float(value), 0.25, 2.0)
@@ -133,7 +151,7 @@ func load_design(path: String = "user://creature_design.json") -> Error:
 
 
 const REGIONS := {
- "Anatomy": ["archetype", "body", "length", "bulk", "legs", "paws"],
+ "Anatomy": ["construction", "body_blend", "muscularity", "joint_fullness", "waist_fullness", "neck_fullness", "tail_root", "paw_fullness", "archetype", "body", "length", "bulk", "legs", "paws"],
  "Face": ["head", "head_size", "eyes", "eye_size", "eye_color", "snout", "mouth", "ears"],
  "Attachments": ["tail", "horns", "feature", "wings", "wing_span", "wing_chord"],
  "Appearance": ["element", "surface", "markings", "primary", "secondary", "accent"]

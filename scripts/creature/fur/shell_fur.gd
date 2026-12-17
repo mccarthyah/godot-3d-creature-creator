@@ -29,6 +29,12 @@ static func attach(item: MeshInstance3D, tint: Color, length_factor: float = 1.0
 		mat.set_shader_parameter("fur_length", length)
 		mat.set_shader_parameter("part_scale", scale_abs)
 		mat.set_shader_parameter("color", tint)
+		mat.set_shader_parameter("use_vertex_tint", base.vertex_color_use_as_albedo)
 		mat.set_shader_parameter("albedo_texture", base.albedo_texture)
 		shell.material_override = mat
 		item.add_child(shell)
+		if item.skin != null:
+			var skeleton := item.get_node_or_null(item.skeleton)
+			if skeleton != null:
+				shell.skeleton = shell.get_path_to(skeleton)
+				shell.skin = item.skin

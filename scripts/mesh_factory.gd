@@ -49,7 +49,9 @@ static func profile(rows: Array, segments: int = 36, power: float = 1.0) -> Arra
 			var z := sin(angle)
 			points.append(Vector3(row.x * signf(x) * pow(absf(x), power),
 					row.y, row.w + row.z * signf(z) * pow(absf(z), power)))
-	return _join_rings(points, segments)
+	var mesh := _join_rings(points, segments)
+	mesh.set_meta("organic_rows", rows.duplicate())
+	return mesh
 
 
 ## Sweep a tapered strand along a cubic curve. Use a transported frame so
@@ -71,7 +73,9 @@ static func sweep(a: Vector3, b: Vector3, c: Vector3, d: Vector3,
 		for j in SIDES:
 			var angle := TAU * j / SIDES
 			points.append(center + r * (across * cos(angle) + axis * sin(angle) * flatten))
-	return _join_rings(points, SIDES)
+	var mesh := _join_rings(points, SIDES)
+	mesh.set_meta("organic_sweep", [a, b, c, d, radii, flatten])
+	return mesh
 
 
 static func _join_rings(points: PackedVector3Array, sides: int) -> ArrayMesh:

@@ -7,6 +7,7 @@ uniform vec3 part_scale = vec3(1.0);
 uniform vec3 color : source_color = vec3(1.0);
 uniform sampler2D albedo_texture : source_color, repeat_enable, filter_linear_mipmap;
 uniform float texture_scale = 1.5;
+uniform bool use_vertex_tint = false;
 uniform float density = 110.0;
 varying vec3 root_position;
 varying vec3 root_normal;
@@ -39,6 +40,6 @@ void fragment() {
  if (mask < 0.28) { discard; }
  vec3 q = root_position * texture_scale;
  vec3 tex = texture(albedo_texture,q.yz).rgb*w.x + texture(albedo_texture,q.xz).rgb*w.y + texture(albedo_texture,q.xy).rgb*w.z;
- ALBEDO = color * tex * mix(0.86, 1.0, h);
+ ALBEDO = (use_vertex_tint ? COLOR.rgb : color) * tex * mix(0.91, 1.0, h);
  ROUGHNESS = 0.88;
 }

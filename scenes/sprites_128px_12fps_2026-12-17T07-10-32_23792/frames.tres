@@ -1,0 +1,1375 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="walk.png" id="walk"]
+
+[sub_resource type="AtlasTexture" id="walk_s_0"]
+atlas = ExtResource("walk")
+region = Rect2(0, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_1"]
+atlas = ExtResource("walk")
+region = Rect2(128, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_2"]
+atlas = ExtResource("walk")
+region = Rect2(256, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_3"]
+atlas = ExtResource("walk")
+region = Rect2(384, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_4"]
+atlas = ExtResource("walk")
+region = Rect2(512, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_5"]
+atlas = ExtResource("walk")
+region = Rect2(640, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_6"]
+atlas = ExtResource("walk")
+region = Rect2(768, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_7"]
+atlas = ExtResource("walk")
+region = Rect2(896, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_8"]
+atlas = ExtResource("walk")
+region = Rect2(1024, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_9"]
+atlas = ExtResource("walk")
+region = Rect2(1152, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_10"]
+atlas = ExtResource("walk")
+region = Rect2(1280, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_11"]
+atlas = ExtResource("walk")
+region = Rect2(1408, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_12"]
+atlas = ExtResource("walk")
+region = Rect2(1536, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_13"]
+atlas = ExtResource("walk")
+region = Rect2(1664, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_14"]
+atlas = ExtResource("walk")
+region = Rect2(1792, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_15"]
+atlas = ExtResource("walk")
+region = Rect2(1920, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_16"]
+atlas = ExtResource("walk")
+region = Rect2(2048, 0, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_17"]
+atlas = ExtResource("walk")
+region = Rect2(0, 128, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_18"]
+atlas = ExtResource("walk")
+region = Rect2(128, 128, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_19"]
+atlas = ExtResource("walk")
+region = Rect2(256, 128, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_20"]
+atlas = ExtResource("walk")
+region = Rect2(384, 128, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_21"]
+atlas = ExtResource("walk")
+region = Rect2(512, 128, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_22"]
+atlas = ExtResource("walk")
+region = Rect2(640, 128, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_23"]
+atlas = ExtResource("walk")
+region = Rect2(768, 128, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_24"]
+atlas = ExtResource("walk")
+region = Rect2(896, 128, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_25"]
+atlas = ExtResource("walk")
+region = Rect2(1024, 128, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_26"]
+atlas = ExtResource("walk")
+region = Rect2(1152, 128, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_27"]
+atlas = ExtResource("walk")
+region = Rect2(1280, 128, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_28"]
+atlas = ExtResource("walk")
+region = Rect2(1408, 128, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_29"]
+atlas = ExtResource("walk")
+region = Rect2(1536, 128, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_30"]
+atlas = ExtResource("walk")
+region = Rect2(1664, 128, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_31"]
+atlas = ExtResource("walk")
+region = Rect2(1792, 128, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_32"]
+atlas = ExtResource("walk")
+region = Rect2(1920, 128, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_s_33"]
+atlas = ExtResource("walk")
+region = Rect2(2048, 128, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_0"]
+atlas = ExtResource("walk")
+region = Rect2(0, 256, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_1"]
+atlas = ExtResource("walk")
+region = Rect2(128, 256, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_2"]
+atlas = ExtResource("walk")
+region = Rect2(256, 256, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_3"]
+atlas = ExtResource("walk")
+region = Rect2(384, 256, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_4"]
+atlas = ExtResource("walk")
+region = Rect2(512, 256, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_5"]
+atlas = ExtResource("walk")
+region = Rect2(640, 256, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_6"]
+atlas = ExtResource("walk")
+region = Rect2(768, 256, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_7"]
+atlas = ExtResource("walk")
+region = Rect2(896, 256, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_8"]
+atlas = ExtResource("walk")
+region = Rect2(1024, 256, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_9"]
+atlas = ExtResource("walk")
+region = Rect2(1152, 256, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_10"]
+atlas = ExtResource("walk")
+region = Rect2(1280, 256, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_11"]
+atlas = ExtResource("walk")
+region = Rect2(1408, 256, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_12"]
+atlas = ExtResource("walk")
+region = Rect2(1536, 256, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_13"]
+atlas = ExtResource("walk")
+region = Rect2(1664, 256, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_14"]
+atlas = ExtResource("walk")
+region = Rect2(1792, 256, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_15"]
+atlas = ExtResource("walk")
+region = Rect2(1920, 256, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_16"]
+atlas = ExtResource("walk")
+region = Rect2(2048, 256, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_17"]
+atlas = ExtResource("walk")
+region = Rect2(0, 384, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_18"]
+atlas = ExtResource("walk")
+region = Rect2(128, 384, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_19"]
+atlas = ExtResource("walk")
+region = Rect2(256, 384, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_20"]
+atlas = ExtResource("walk")
+region = Rect2(384, 384, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_21"]
+atlas = ExtResource("walk")
+region = Rect2(512, 384, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_22"]
+atlas = ExtResource("walk")
+region = Rect2(640, 384, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_23"]
+atlas = ExtResource("walk")
+region = Rect2(768, 384, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_24"]
+atlas = ExtResource("walk")
+region = Rect2(896, 384, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_25"]
+atlas = ExtResource("walk")
+region = Rect2(1024, 384, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_26"]
+atlas = ExtResource("walk")
+region = Rect2(1152, 384, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_27"]
+atlas = ExtResource("walk")
+region = Rect2(1280, 384, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_28"]
+atlas = ExtResource("walk")
+region = Rect2(1408, 384, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_29"]
+atlas = ExtResource("walk")
+region = Rect2(1536, 384, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_30"]
+atlas = ExtResource("walk")
+region = Rect2(1664, 384, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_31"]
+atlas = ExtResource("walk")
+region = Rect2(1792, 384, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_32"]
+atlas = ExtResource("walk")
+region = Rect2(1920, 384, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_se_33"]
+atlas = ExtResource("walk")
+region = Rect2(2048, 384, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_0"]
+atlas = ExtResource("walk")
+region = Rect2(0, 512, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_1"]
+atlas = ExtResource("walk")
+region = Rect2(128, 512, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_2"]
+atlas = ExtResource("walk")
+region = Rect2(256, 512, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_3"]
+atlas = ExtResource("walk")
+region = Rect2(384, 512, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_4"]
+atlas = ExtResource("walk")
+region = Rect2(512, 512, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_5"]
+atlas = ExtResource("walk")
+region = Rect2(640, 512, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_6"]
+atlas = ExtResource("walk")
+region = Rect2(768, 512, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_7"]
+atlas = ExtResource("walk")
+region = Rect2(896, 512, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_8"]
+atlas = ExtResource("walk")
+region = Rect2(1024, 512, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_9"]
+atlas = ExtResource("walk")
+region = Rect2(1152, 512, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_10"]
+atlas = ExtResource("walk")
+region = Rect2(1280, 512, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_11"]
+atlas = ExtResource("walk")
+region = Rect2(1408, 512, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_12"]
+atlas = ExtResource("walk")
+region = Rect2(1536, 512, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_13"]
+atlas = ExtResource("walk")
+region = Rect2(1664, 512, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_14"]
+atlas = ExtResource("walk")
+region = Rect2(1792, 512, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_15"]
+atlas = ExtResource("walk")
+region = Rect2(1920, 512, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_16"]
+atlas = ExtResource("walk")
+region = Rect2(2048, 512, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_17"]
+atlas = ExtResource("walk")
+region = Rect2(0, 640, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_18"]
+atlas = ExtResource("walk")
+region = Rect2(128, 640, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_19"]
+atlas = ExtResource("walk")
+region = Rect2(256, 640, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_20"]
+atlas = ExtResource("walk")
+region = Rect2(384, 640, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_21"]
+atlas = ExtResource("walk")
+region = Rect2(512, 640, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_22"]
+atlas = ExtResource("walk")
+region = Rect2(640, 640, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_23"]
+atlas = ExtResource("walk")
+region = Rect2(768, 640, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_24"]
+atlas = ExtResource("walk")
+region = Rect2(896, 640, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_25"]
+atlas = ExtResource("walk")
+region = Rect2(1024, 640, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_26"]
+atlas = ExtResource("walk")
+region = Rect2(1152, 640, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_27"]
+atlas = ExtResource("walk")
+region = Rect2(1280, 640, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_28"]
+atlas = ExtResource("walk")
+region = Rect2(1408, 640, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_29"]
+atlas = ExtResource("walk")
+region = Rect2(1536, 640, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_30"]
+atlas = ExtResource("walk")
+region = Rect2(1664, 640, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_31"]
+atlas = ExtResource("walk")
+region = Rect2(1792, 640, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_32"]
+atlas = ExtResource("walk")
+region = Rect2(1920, 640, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_e_33"]
+atlas = ExtResource("walk")
+region = Rect2(2048, 640, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_0"]
+atlas = ExtResource("walk")
+region = Rect2(0, 768, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_1"]
+atlas = ExtResource("walk")
+region = Rect2(128, 768, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_2"]
+atlas = ExtResource("walk")
+region = Rect2(256, 768, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_3"]
+atlas = ExtResource("walk")
+region = Rect2(384, 768, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_4"]
+atlas = ExtResource("walk")
+region = Rect2(512, 768, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_5"]
+atlas = ExtResource("walk")
+region = Rect2(640, 768, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_6"]
+atlas = ExtResource("walk")
+region = Rect2(768, 768, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_7"]
+atlas = ExtResource("walk")
+region = Rect2(896, 768, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_8"]
+atlas = ExtResource("walk")
+region = Rect2(1024, 768, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_9"]
+atlas = ExtResource("walk")
+region = Rect2(1152, 768, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_10"]
+atlas = ExtResource("walk")
+region = Rect2(1280, 768, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_11"]
+atlas = ExtResource("walk")
+region = Rect2(1408, 768, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_12"]
+atlas = ExtResource("walk")
+region = Rect2(1536, 768, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_13"]
+atlas = ExtResource("walk")
+region = Rect2(1664, 768, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_14"]
+atlas = ExtResource("walk")
+region = Rect2(1792, 768, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_15"]
+atlas = ExtResource("walk")
+region = Rect2(1920, 768, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_16"]
+atlas = ExtResource("walk")
+region = Rect2(2048, 768, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_17"]
+atlas = ExtResource("walk")
+region = Rect2(0, 896, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_18"]
+atlas = ExtResource("walk")
+region = Rect2(128, 896, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_19"]
+atlas = ExtResource("walk")
+region = Rect2(256, 896, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_20"]
+atlas = ExtResource("walk")
+region = Rect2(384, 896, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_21"]
+atlas = ExtResource("walk")
+region = Rect2(512, 896, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_22"]
+atlas = ExtResource("walk")
+region = Rect2(640, 896, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_23"]
+atlas = ExtResource("walk")
+region = Rect2(768, 896, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_24"]
+atlas = ExtResource("walk")
+region = Rect2(896, 896, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_25"]
+atlas = ExtResource("walk")
+region = Rect2(1024, 896, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_26"]
+atlas = ExtResource("walk")
+region = Rect2(1152, 896, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_27"]
+atlas = ExtResource("walk")
+region = Rect2(1280, 896, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_28"]
+atlas = ExtResource("walk")
+region = Rect2(1408, 896, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_29"]
+atlas = ExtResource("walk")
+region = Rect2(1536, 896, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_30"]
+atlas = ExtResource("walk")
+region = Rect2(1664, 896, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_31"]
+atlas = ExtResource("walk")
+region = Rect2(1792, 896, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_32"]
+atlas = ExtResource("walk")
+region = Rect2(1920, 896, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_ne_33"]
+atlas = ExtResource("walk")
+region = Rect2(2048, 896, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_0"]
+atlas = ExtResource("walk")
+region = Rect2(0, 1024, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_1"]
+atlas = ExtResource("walk")
+region = Rect2(128, 1024, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_2"]
+atlas = ExtResource("walk")
+region = Rect2(256, 1024, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_3"]
+atlas = ExtResource("walk")
+region = Rect2(384, 1024, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_4"]
+atlas = ExtResource("walk")
+region = Rect2(512, 1024, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_5"]
+atlas = ExtResource("walk")
+region = Rect2(640, 1024, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_6"]
+atlas = ExtResource("walk")
+region = Rect2(768, 1024, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_7"]
+atlas = ExtResource("walk")
+region = Rect2(896, 1024, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_8"]
+atlas = ExtResource("walk")
+region = Rect2(1024, 1024, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_9"]
+atlas = ExtResource("walk")
+region = Rect2(1152, 1024, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_10"]
+atlas = ExtResource("walk")
+region = Rect2(1280, 1024, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_11"]
+atlas = ExtResource("walk")
+region = Rect2(1408, 1024, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_12"]
+atlas = ExtResource("walk")
+region = Rect2(1536, 1024, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_13"]
+atlas = ExtResource("walk")
+region = Rect2(1664, 1024, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_14"]
+atlas = ExtResource("walk")
+region = Rect2(1792, 1024, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_15"]
+atlas = ExtResource("walk")
+region = Rect2(1920, 1024, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_16"]
+atlas = ExtResource("walk")
+region = Rect2(2048, 1024, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_17"]
+atlas = ExtResource("walk")
+region = Rect2(0, 1152, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_18"]
+atlas = ExtResource("walk")
+region = Rect2(128, 1152, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_19"]
+atlas = ExtResource("walk")
+region = Rect2(256, 1152, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_20"]
+atlas = ExtResource("walk")
+region = Rect2(384, 1152, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_21"]
+atlas = ExtResource("walk")
+region = Rect2(512, 1152, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_22"]
+atlas = ExtResource("walk")
+region = Rect2(640, 1152, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_23"]
+atlas = ExtResource("walk")
+region = Rect2(768, 1152, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_24"]
+atlas = ExtResource("walk")
+region = Rect2(896, 1152, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_25"]
+atlas = ExtResource("walk")
+region = Rect2(1024, 1152, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_26"]
+atlas = ExtResource("walk")
+region = Rect2(1152, 1152, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_27"]
+atlas = ExtResource("walk")
+region = Rect2(1280, 1152, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_28"]
+atlas = ExtResource("walk")
+region = Rect2(1408, 1152, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_29"]
+atlas = ExtResource("walk")
+region = Rect2(1536, 1152, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_30"]
+atlas = ExtResource("walk")
+region = Rect2(1664, 1152, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_31"]
+atlas = ExtResource("walk")
+region = Rect2(1792, 1152, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_32"]
+atlas = ExtResource("walk")
+region = Rect2(1920, 1152, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_n_33"]
+atlas = ExtResource("walk")
+region = Rect2(2048, 1152, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_0"]
+atlas = ExtResource("walk")
+region = Rect2(0, 1280, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_1"]
+atlas = ExtResource("walk")
+region = Rect2(128, 1280, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_2"]
+atlas = ExtResource("walk")
+region = Rect2(256, 1280, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_3"]
+atlas = ExtResource("walk")
+region = Rect2(384, 1280, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_4"]
+atlas = ExtResource("walk")
+region = Rect2(512, 1280, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_5"]
+atlas = ExtResource("walk")
+region = Rect2(640, 1280, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_6"]
+atlas = ExtResource("walk")
+region = Rect2(768, 1280, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_7"]
+atlas = ExtResource("walk")
+region = Rect2(896, 1280, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_8"]
+atlas = ExtResource("walk")
+region = Rect2(1024, 1280, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_9"]
+atlas = ExtResource("walk")
+region = Rect2(1152, 1280, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_10"]
+atlas = ExtResource("walk")
+region = Rect2(1280, 1280, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_11"]
+atlas = ExtResource("walk")
+region = Rect2(1408, 1280, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_12"]
+atlas = ExtResource("walk")
+region = Rect2(1536, 1280, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_13"]
+atlas = ExtResource("walk")
+region = Rect2(1664, 1280, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_14"]
+atlas = ExtResource("walk")
+region = Rect2(1792, 1280, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_15"]
+atlas = ExtResource("walk")
+region = Rect2(1920, 1280, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_16"]
+atlas = ExtResource("walk")
+region = Rect2(2048, 1280, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_17"]
+atlas = ExtResource("walk")
+region = Rect2(0, 1408, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_18"]
+atlas = ExtResource("walk")
+region = Rect2(128, 1408, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_19"]
+atlas = ExtResource("walk")
+region = Rect2(256, 1408, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_20"]
+atlas = ExtResource("walk")
+region = Rect2(384, 1408, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_21"]
+atlas = ExtResource("walk")
+region = Rect2(512, 1408, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_22"]
+atlas = ExtResource("walk")
+region = Rect2(640, 1408, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_23"]
+atlas = ExtResource("walk")
+region = Rect2(768, 1408, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_24"]
+atlas = ExtResource("walk")
+region = Rect2(896, 1408, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_25"]
+atlas = ExtResource("walk")
+region = Rect2(1024, 1408, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_26"]
+atlas = ExtResource("walk")
+region = Rect2(1152, 1408, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_27"]
+atlas = ExtResource("walk")
+region = Rect2(1280, 1408, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_28"]
+atlas = ExtResource("walk")
+region = Rect2(1408, 1408, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_29"]
+atlas = ExtResource("walk")
+region = Rect2(1536, 1408, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_30"]
+atlas = ExtResource("walk")
+region = Rect2(1664, 1408, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_31"]
+atlas = ExtResource("walk")
+region = Rect2(1792, 1408, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_32"]
+atlas = ExtResource("walk")
+region = Rect2(1920, 1408, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_nw_33"]
+atlas = ExtResource("walk")
+region = Rect2(2048, 1408, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_0"]
+atlas = ExtResource("walk")
+region = Rect2(0, 1536, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_1"]
+atlas = ExtResource("walk")
+region = Rect2(128, 1536, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_2"]
+atlas = ExtResource("walk")
+region = Rect2(256, 1536, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_3"]
+atlas = ExtResource("walk")
+region = Rect2(384, 1536, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_4"]
+atlas = ExtResource("walk")
+region = Rect2(512, 1536, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_5"]
+atlas = ExtResource("walk")
+region = Rect2(640, 1536, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_6"]
+atlas = ExtResource("walk")
+region = Rect2(768, 1536, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_7"]
+atlas = ExtResource("walk")
+region = Rect2(896, 1536, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_8"]
+atlas = ExtResource("walk")
+region = Rect2(1024, 1536, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_9"]
+atlas = ExtResource("walk")
+region = Rect2(1152, 1536, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_10"]
+atlas = ExtResource("walk")
+region = Rect2(1280, 1536, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_11"]
+atlas = ExtResource("walk")
+region = Rect2(1408, 1536, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_12"]
+atlas = ExtResource("walk")
+region = Rect2(1536, 1536, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_13"]
+atlas = ExtResource("walk")
+region = Rect2(1664, 1536, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_14"]
+atlas = ExtResource("walk")
+region = Rect2(1792, 1536, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_15"]
+atlas = ExtResource("walk")
+region = Rect2(1920, 1536, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_16"]
+atlas = ExtResource("walk")
+region = Rect2(2048, 1536, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_17"]
+atlas = ExtResource("walk")
+region = Rect2(0, 1664, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_18"]
+atlas = ExtResource("walk")
+region = Rect2(128, 1664, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_19"]
+atlas = ExtResource("walk")
+region = Rect2(256, 1664, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_20"]
+atlas = ExtResource("walk")
+region = Rect2(384, 1664, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_21"]
+atlas = ExtResource("walk")
+region = Rect2(512, 1664, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_22"]
+atlas = ExtResource("walk")
+region = Rect2(640, 1664, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_23"]
+atlas = ExtResource("walk")
+region = Rect2(768, 1664, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_24"]
+atlas = ExtResource("walk")
+region = Rect2(896, 1664, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_25"]
+atlas = ExtResource("walk")
+region = Rect2(1024, 1664, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_26"]
+atlas = ExtResource("walk")
+region = Rect2(1152, 1664, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_27"]
+atlas = ExtResource("walk")
+region = Rect2(1280, 1664, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_28"]
+atlas = ExtResource("walk")
+region = Rect2(1408, 1664, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_29"]
+atlas = ExtResource("walk")
+region = Rect2(1536, 1664, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_30"]
+atlas = ExtResource("walk")
+region = Rect2(1664, 1664, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_31"]
+atlas = ExtResource("walk")
+region = Rect2(1792, 1664, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_32"]
+atlas = ExtResource("walk")
+region = Rect2(1920, 1664, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_w_33"]
+atlas = ExtResource("walk")
+region = Rect2(2048, 1664, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_0"]
+atlas = ExtResource("walk")
+region = Rect2(0, 1792, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_1"]
+atlas = ExtResource("walk")
+region = Rect2(128, 1792, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_2"]
+atlas = ExtResource("walk")
+region = Rect2(256, 1792, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_3"]
+atlas = ExtResource("walk")
+region = Rect2(384, 1792, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_4"]
+atlas = ExtResource("walk")
+region = Rect2(512, 1792, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_5"]
+atlas = ExtResource("walk")
+region = Rect2(640, 1792, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_6"]
+atlas = ExtResource("walk")
+region = Rect2(768, 1792, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_7"]
+atlas = ExtResource("walk")
+region = Rect2(896, 1792, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_8"]
+atlas = ExtResource("walk")
+region = Rect2(1024, 1792, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_9"]
+atlas = ExtResource("walk")
+region = Rect2(1152, 1792, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_10"]
+atlas = ExtResource("walk")
+region = Rect2(1280, 1792, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_11"]
+atlas = ExtResource("walk")
+region = Rect2(1408, 1792, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_12"]
+atlas = ExtResource("walk")
+region = Rect2(1536, 1792, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_13"]
+atlas = ExtResource("walk")
+region = Rect2(1664, 1792, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_14"]
+atlas = ExtResource("walk")
+region = Rect2(1792, 1792, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_15"]
+atlas = ExtResource("walk")
+region = Rect2(1920, 1792, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_16"]
+atlas = ExtResource("walk")
+region = Rect2(2048, 1792, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_17"]
+atlas = ExtResource("walk")
+region = Rect2(0, 1920, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_18"]
+atlas = ExtResource("walk")
+region = Rect2(128, 1920, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_19"]
+atlas = ExtResource("walk")
+region = Rect2(256, 1920, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_20"]
+atlas = ExtResource("walk")
+region = Rect2(384, 1920, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_21"]
+atlas = ExtResource("walk")
+region = Rect2(512, 1920, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_22"]
+atlas = ExtResource("walk")
+region = Rect2(640, 1920, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_23"]
+atlas = ExtResource("walk")
+region = Rect2(768, 1920, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_24"]
+atlas = ExtResource("walk")
+region = Rect2(896, 1920, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_25"]
+atlas = ExtResource("walk")
+region = Rect2(1024, 1920, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_26"]
+atlas = ExtResource("walk")
+region = Rect2(1152, 1920, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_27"]
+atlas = ExtResource("walk")
+region = Rect2(1280, 1920, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_28"]
+atlas = ExtResource("walk")
+region = Rect2(1408, 1920, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_29"]
+atlas = ExtResource("walk")
+region = Rect2(1536, 1920, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_30"]
+atlas = ExtResource("walk")
+region = Rect2(1664, 1920, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_31"]
+atlas = ExtResource("walk")
+region = Rect2(1792, 1920, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_32"]
+atlas = ExtResource("walk")
+region = Rect2(1920, 1920, 128, 128)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="walk_sw_33"]
+atlas = ExtResource("walk")
+region = Rect2(2048, 1920, 128, 128)
+filter_clip = true
+
+[resource]
+animations = [
+{"frames": [{"duration": 1.0, "texture": SubResource("walk_s_0")}, {"duration": 1.0, "texture": SubResource("walk_s_1")}, {"duration": 1.0, "texture": SubResource("walk_s_2")}, {"duration": 1.0, "texture": SubResource("walk_s_3")}, {"duration": 1.0, "texture": SubResource("walk_s_4")}, {"duration": 1.0, "texture": SubResource("walk_s_5")}, {"duration": 1.0, "texture": SubResource("walk_s_6")}, {"duration": 1.0, "texture": SubResource("walk_s_7")}, {"duration": 1.0, "texture": SubResource("walk_s_8")}, {"duration": 1.0, "texture": SubResource("walk_s_9")}, {"duration": 1.0, "texture": SubResource("walk_s_10")}, {"duration": 1.0, "texture": SubResource("walk_s_11")}, {"duration": 1.0, "texture": SubResource("walk_s_12")}, {"duration": 1.0, "texture": SubResource("walk_s_13")}, {"duration": 1.0, "texture": SubResource("walk_s_14")}, {"duration": 1.0, "texture": SubResource("walk_s_15")}, {"duration": 1.0, "texture": SubResource("walk_s_16")}, {"duration": 1.0, "texture": SubResource("walk_s_17")}, {"duration": 1.0, "texture": SubResource("walk_s_18")}, {"duration": 1.0, "texture": SubResource("walk_s_19")}, {"duration": 1.0, "texture": SubResource("walk_s_20")}, {"duration": 1.0, "texture": SubResource("walk_s_21")}, {"duration": 1.0, "texture": SubResource("walk_s_22")}, {"duration": 1.0, "texture": SubResource("walk_s_23")}, {"duration": 1.0, "texture": SubResource("walk_s_24")}, {"duration": 1.0, "texture": SubResource("walk_s_25")}, {"duration": 1.0, "texture": SubResource("walk_s_26")}, {"duration": 1.0, "texture": SubResource("walk_s_27")}, {"duration": 1.0, "texture": SubResource("walk_s_28")}, {"duration": 1.0, "texture": SubResource("walk_s_29")}, {"duration": 1.0, "texture": SubResource("walk_s_30")}, {"duration": 1.0, "texture": SubResource("walk_s_31")}, {"duration": 1.0, "texture": SubResource("walk_s_32")}, {"duration": 1.0, "texture": SubResource("walk_s_33")}], "loop": true, "name": &"walk_s", "speed": 12.175353},
+{"frames": [{"duration": 1.0, "texture": SubResource("walk_se_0")}, {"duration": 1.0, "texture": SubResource("walk_se_1")}, {"duration": 1.0, "texture": SubResource("walk_se_2")}, {"duration": 1.0, "texture": SubResource("walk_se_3")}, {"duration": 1.0, "texture": SubResource("walk_se_4")}, {"duration": 1.0, "texture": SubResource("walk_se_5")}, {"duration": 1.0, "texture": SubResource("walk_se_6")}, {"duration": 1.0, "texture": SubResource("walk_se_7")}, {"duration": 1.0, "texture": SubResource("walk_se_8")}, {"duration": 1.0, "texture": SubResource("walk_se_9")}, {"duration": 1.0, "texture": SubResource("walk_se_10")}, {"duration": 1.0, "texture": SubResource("walk_se_11")}, {"duration": 1.0, "texture": SubResource("walk_se_12")}, {"duration": 1.0, "texture": SubResource("walk_se_13")}, {"duration": 1.0, "texture": SubResource("walk_se_14")}, {"duration": 1.0, "texture": SubResource("walk_se_15")}, {"duration": 1.0, "texture": SubResource("walk_se_16")}, {"duration": 1.0, "texture": SubResource("walk_se_17")}, {"duration": 1.0, "texture": SubResource("walk_se_18")}, {"duration": 1.0, "texture": SubResource("walk_se_19")}, {"duration": 1.0, "texture": SubResource("walk_se_20")}, {"duration": 1.0, "texture": SubResource("walk_se_21")}, {"duration": 1.0, "texture": SubResource("walk_se_22")}, {"duration": 1.0, "texture": SubResource("walk_se_23")}, {"duration": 1.0, "texture": SubResource("walk_se_24")}, {"duration": 1.0, "texture": SubResource("walk_se_25")}, {"duration": 1.0, "texture": SubResource("walk_se_26")}, {"duration": 1.0, "texture": SubResource("walk_se_27")}, {"duration": 1.0, "texture": SubResource("walk_se_28")}, {"duration": 1.0, "texture": SubResource("walk_se_29")}, {"duration": 1.0, "texture": SubResource("walk_se_30")}, {"duration": 1.0, "texture": SubResource("walk_se_31")}, {"duration": 1.0, "texture": SubResource("walk_se_32")}, {"duration": 1.0, "texture": SubResource("walk_se_33")}], "loop": true, "name": &"walk_se", "speed": 12.175353},
+{"frames": [{"duration": 1.0, "texture": SubResource("walk_e_0")}, {"duration": 1.0, "texture": SubResource("walk_e_1")}, {"duration": 1.0, "texture": SubResource("walk_e_2")}, {"duration": 1.0, "texture": SubResource("walk_e_3")}, {"duration": 1.0, "texture": SubResource("walk_e_4")}, {"duration": 1.0, "texture": SubResource("walk_e_5")}, {"duration": 1.0, "texture": SubResource("walk_e_6")}, {"duration": 1.0, "texture": SubResource("walk_e_7")}, {"duration": 1.0, "texture": SubResource("walk_e_8")}, {"duration": 1.0, "texture": SubResource("walk_e_9")}, {"duration": 1.0, "texture": SubResource("walk_e_10")}, {"duration": 1.0, "texture": SubResource("walk_e_11")}, {"duration": 1.0, "texture": SubResource("walk_e_12")}, {"duration": 1.0, "texture": SubResource("walk_e_13")}, {"duration": 1.0, "texture": SubResource("walk_e_14")}, {"duration": 1.0, "texture": SubResource("walk_e_15")}, {"duration": 1.0, "texture": SubResource("walk_e_16")}, {"duration": 1.0, "texture": SubResource("walk_e_17")}, {"duration": 1.0, "texture": SubResource("walk_e_18")}, {"duration": 1.0, "texture": SubResource("walk_e_19")}, {"duration": 1.0, "texture": SubResource("walk_e_20")}, {"duration": 1.0, "texture": SubResource("walk_e_21")}, {"duration": 1.0, "texture": SubResource("walk_e_22")}, {"duration": 1.0, "texture": SubResource("walk_e_23")}, {"duration": 1.0, "texture": SubResource("walk_e_24")}, {"duration": 1.0, "texture": SubResource("walk_e_25")}, {"duration": 1.0, "texture": SubResource("walk_e_26")}, {"duration": 1.0, "texture": SubResource("walk_e_27")}, {"duration": 1.0, "texture": SubResource("walk_e_28")}, {"duration": 1.0, "texture": SubResource("walk_e_29")}, {"duration": 1.0, "texture": SubResource("walk_e_30")}, {"duration": 1.0, "texture": SubResource("walk_e_31")}, {"duration": 1.0, "texture": SubResource("walk_e_32")}, {"duration": 1.0, "texture": SubResource("walk_e_33")}], "loop": true, "name": &"walk_e", "speed": 12.175353},
+{"frames": [{"duration": 1.0, "texture": SubResource("walk_ne_0")}, {"duration": 1.0, "texture": SubResource("walk_ne_1")}, {"duration": 1.0, "texture": SubResource("walk_ne_2")}, {"duration": 1.0, "texture": SubResource("walk_ne_3")}, {"duration": 1.0, "texture": SubResource("walk_ne_4")}, {"duration": 1.0, "texture": SubResource("walk_ne_5")}, {"duration": 1.0, "texture": SubResource("walk_ne_6")}, {"duration": 1.0, "texture": SubResource("walk_ne_7")}, {"duration": 1.0, "texture": SubResource("walk_ne_8")}, {"duration": 1.0, "texture": SubResource("walk_ne_9")}, {"duration": 1.0, "texture": SubResource("walk_ne_10")}, {"duration": 1.0, "texture": SubResource("walk_ne_11")}, {"duration": 1.0, "texture": SubResource("walk_ne_12")}, {"duration": 1.0, "texture": SubResource("walk_ne_13")}, {"duration": 1.0, "texture": SubResource("walk_ne_14")}, {"duration": 1.0, "texture": SubResource("walk_ne_15")}, {"duration": 1.0, "texture": SubResource("walk_ne_16")}, {"duration": 1.0, "texture": SubResource("walk_ne_17")}, {"duration": 1.0, "texture": SubResource("walk_ne_18")}, {"duration": 1.0, "texture": SubResource("walk_ne_19")}, {"duration": 1.0, "texture": SubResource("walk_ne_20")}, {"duration": 1.0, "texture": SubResource("walk_ne_21")}, {"duration": 1.0, "texture": SubResource("walk_ne_22")}, {"duration": 1.0, "texture": SubResource("walk_ne_23")}, {"duration": 1.0, "texture": SubResource("walk_ne_24")}, {"duration": 1.0, "texture": SubResource("walk_ne_25")}, {"duration": 1.0, "texture": SubResource("walk_ne_26")}, {"duration": 1.0, "texture": SubResource("walk_ne_27")}, {"duration": 1.0, "texture": SubResource("walk_ne_28")}, {"duration": 1.0, "texture": SubResource("walk_ne_29")}, {"duration": 1.0, "texture": SubResource("walk_ne_30")}, {"duration": 1.0, "texture": SubResource("walk_ne_31")}, {"duration": 1.0, "texture": SubResource("walk_ne_32")}, {"duration": 1.0, "texture": SubResource("walk_ne_33")}], "loop": true, "name": &"walk_ne", "speed": 12.175353},
+{"frames": [{"duration": 1.0, "texture": SubResource("walk_n_0")}, {"duration": 1.0, "texture": SubResource("walk_n_1")}, {"duration": 1.0, "texture": SubResource("walk_n_2")}, {"duration": 1.0, "texture": SubResource("walk_n_3")}, {"duration": 1.0, "texture": SubResource("walk_n_4")}, {"duration": 1.0, "texture": SubResource("walk_n_5")}, {"duration": 1.0, "texture": SubResource("walk_n_6")}, {"duration": 1.0, "texture": SubResource("walk_n_7")}, {"duration": 1.0, "texture": SubResource("walk_n_8")}, {"duration": 1.0, "texture": SubResource("walk_n_9")}, {"duration": 1.0, "texture": SubResource("walk_n_10")}, {"duration": 1.0, "texture": SubResource("walk_n_11")}, {"duration": 1.0, "texture": SubResource("walk_n_12")}, {"duration": 1.0, "texture": SubResource("walk_n_13")}, {"duration": 1.0, "texture": SubResource("walk_n_14")}, {"duration": 1.0, "texture": SubResource("walk_n_15")}, {"duration": 1.0, "texture": SubResource("walk_n_16")}, {"duration": 1.0, "texture": SubResource("walk_n_17")}, {"duration": 1.0, "texture": SubResource("walk_n_18")}, {"duration": 1.0, "texture": SubResource("walk_n_19")}, {"duration": 1.0, "texture": SubResource("walk_n_20")}, {"duration": 1.0, "texture": SubResource("walk_n_21")}, {"duration": 1.0, "texture": SubResource("walk_n_22")}, {"duration": 1.0, "texture": SubResource("walk_n_23")}, {"duration": 1.0, "texture": SubResource("walk_n_24")}, {"duration": 1.0, "texture": SubResource("walk_n_25")}, {"duration": 1.0, "texture": SubResource("walk_n_26")}, {"duration": 1.0, "texture": SubResource("walk_n_27")}, {"duration": 1.0, "texture": SubResource("walk_n_28")}, {"duration": 1.0, "texture": SubResource("walk_n_29")}, {"duration": 1.0, "texture": SubResource("walk_n_30")}, {"duration": 1.0, "texture": SubResource("walk_n_31")}, {"duration": 1.0, "texture": SubResource("walk_n_32")}, {"duration": 1.0, "texture": SubResource("walk_n_33")}], "loop": true, "name": &"walk_n", "speed": 12.175353},
+{"frames": [{"duration": 1.0, "texture": SubResource("walk_nw_0")}, {"duration": 1.0, "texture": SubResource("walk_nw_1")}, {"duration": 1.0, "texture": SubResource("walk_nw_2")}, {"duration": 1.0, "texture": SubResource("walk_nw_3")}, {"duration": 1.0, "texture": SubResource("walk_nw_4")}, {"duration": 1.0, "texture": SubResource("walk_nw_5")}, {"duration": 1.0, "texture": SubResource("walk_nw_6")}, {"duration": 1.0, "texture": SubResource("walk_nw_7")}, {"duration": 1.0, "texture": SubResource("walk_nw_8")}, {"duration": 1.0, "texture": SubResource("walk_nw_9")}, {"duration": 1.0, "texture": SubResource("walk_nw_10")}, {"duration": 1.0, "texture": SubResource("walk_nw_11")}, {"duration": 1.0, "texture": SubResource("walk_nw_12")}, {"duration": 1.0, "texture": SubResource("walk_nw_13")}, {"duration": 1.0, "texture": SubResource("walk_nw_14")}, {"duration": 1.0, "texture": SubResource("walk_nw_15")}, {"duration": 1.0, "texture": SubResource("walk_nw_16")}, {"duration": 1.0, "texture": SubResource("walk_nw_17")}, {"duration": 1.0, "texture": SubResource("walk_nw_18")}, {"duration": 1.0, "texture": SubResource("walk_nw_19")}, {"duration": 1.0, "texture": SubResource("walk_nw_20")}, {"duration": 1.0, "texture": SubResource("walk_nw_21")}, {"duration": 1.0, "texture": SubResource("walk_nw_22")}, {"duration": 1.0, "texture": SubResource("walk_nw_23")}, {"duration": 1.0, "texture": SubResource("walk_nw_24")}, {"duration": 1.0, "texture": SubResource("walk_nw_25")}, {"duration": 1.0, "texture": SubResource("walk_nw_26")}, {"duration": 1.0, "texture": SubResource("walk_nw_27")}, {"duration": 1.0, "texture": SubResource("walk_nw_28")}, {"duration": 1.0, "texture": SubResource("walk_nw_29")}, {"duration": 1.0, "texture": SubResource("walk_nw_30")}, {"duration": 1.0, "texture": SubResource("walk_nw_31")}, {"duration": 1.0, "texture": SubResource("walk_nw_32")}, {"duration": 1.0, "texture": SubResource("walk_nw_33")}], "loop": true, "name": &"walk_nw", "speed": 12.175353},
+{"frames": [{"duration": 1.0, "texture": SubResource("walk_w_0")}, {"duration": 1.0, "texture": SubResource("walk_w_1")}, {"duration": 1.0, "texture": SubResource("walk_w_2")}, {"duration": 1.0, "texture": SubResource("walk_w_3")}, {"duration": 1.0, "texture": SubResource("walk_w_4")}, {"duration": 1.0, "texture": SubResource("walk_w_5")}, {"duration": 1.0, "texture": SubResource("walk_w_6")}, {"duration": 1.0, "texture": SubResource("walk_w_7")}, {"duration": 1.0, "texture": SubResource("walk_w_8")}, {"duration": 1.0, "texture": SubResource("walk_w_9")}, {"duration": 1.0, "texture": SubResource("walk_w_10")}, {"duration": 1.0, "texture": SubResource("walk_w_11")}, {"duration": 1.0, "texture": SubResource("walk_w_12")}, {"duration": 1.0, "texture": SubResource("walk_w_13")}, {"duration": 1.0, "texture": SubResource("walk_w_14")}, {"duration": 1.0, "texture": SubResource("walk_w_15")}, {"duration": 1.0, "texture": SubResource("walk_w_16")}, {"duration": 1.0, "texture": SubResource("walk_w_17")}, {"duration": 1.0, "texture": SubResource("walk_w_18")}, {"duration": 1.0, "texture": SubResource("walk_w_19")}, {"duration": 1.0, "texture": SubResource("walk_w_20")}, {"duration": 1.0, "texture": SubResource("walk_w_21")}, {"duration": 1.0, "texture": SubResource("walk_w_22")}, {"duration": 1.0, "texture": SubResource("walk_w_23")}, {"duration": 1.0, "texture": SubResource("walk_w_24")}, {"duration": 1.0, "texture": SubResource("walk_w_25")}, {"duration": 1.0, "texture": SubResource("walk_w_26")}, {"duration": 1.0, "texture": SubResource("walk_w_27")}, {"duration": 1.0, "texture": SubResource("walk_w_28")}, {"duration": 1.0, "texture": SubResource("walk_w_29")}, {"duration": 1.0, "texture": SubResource("walk_w_30")}, {"duration": 1.0, "texture": SubResource("walk_w_31")}, {"duration": 1.0, "texture": SubResource("walk_w_32")}, {"duration": 1.0, "texture": SubResource("walk_w_33")}], "loop": true, "name": &"walk_w", "speed": 12.175353},
+{"frames": [{"duration": 1.0, "texture": SubResource("walk_sw_0")}, {"duration": 1.0, "texture": SubResource("walk_sw_1")}, {"duration": 1.0, "texture": SubResource("walk_sw_2")}, {"duration": 1.0, "texture": SubResource("walk_sw_3")}, {"duration": 1.0, "texture": SubResource("walk_sw_4")}, {"duration": 1.0, "texture": SubResource("walk_sw_5")}, {"duration": 1.0, "texture": SubResource("walk_sw_6")}, {"duration": 1.0, "texture": SubResource("walk_sw_7")}, {"duration": 1.0, "texture": SubResource("walk_sw_8")}, {"duration": 1.0, "texture": SubResource("walk_sw_9")}, {"duration": 1.0, "texture": SubResource("walk_sw_10")}, {"duration": 1.0, "texture": SubResource("walk_sw_11")}, {"duration": 1.0, "texture": SubResource("walk_sw_12")}, {"duration": 1.0, "texture": SubResource("walk_sw_13")}, {"duration": 1.0, "texture": SubResource("walk_sw_14")}, {"duration": 1.0, "texture": SubResource("walk_sw_15")}, {"duration": 1.0, "texture": SubResource("walk_sw_16")}, {"duration": 1.0, "texture": SubResource("walk_sw_17")}, {"duration": 1.0, "texture": SubResource("walk_sw_18")}, {"duration": 1.0, "texture": SubResource("walk_sw_19")}, {"duration": 1.0, "texture": SubResource("walk_sw_20")}, {"duration": 1.0, "texture": SubResource("walk_sw_21")}, {"duration": 1.0, "texture": SubResource("walk_sw_22")}, {"duration": 1.0, "texture": SubResource("walk_sw_23")}, {"duration": 1.0, "texture": SubResource("walk_sw_24")}, {"duration": 1.0, "texture": SubResource("walk_sw_25")}, {"duration": 1.0, "texture": SubResource("walk_sw_26")}, {"duration": 1.0, "texture": SubResource("walk_sw_27")}, {"duration": 1.0, "texture": SubResource("walk_sw_28")}, {"duration": 1.0, "texture": SubResource("walk_sw_29")}, {"duration": 1.0, "texture": SubResource("walk_sw_30")}, {"duration": 1.0, "texture": SubResource("walk_sw_31")}, {"duration": 1.0, "texture": SubResource("walk_sw_32")}, {"duration": 1.0, "texture": SubResource("walk_sw_33")}], "loop": true, "name": &"walk_sw", "speed": 12.175353}
+]

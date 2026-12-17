@@ -1,0 +1,33 @@
+{
+	"anchor": [
+		64,
+		64
+	],
+	"animations": {
+		"Walk": {
+			"columns": 17,
+			"duration": 2.79252680319093,
+			"file": "walk.png",
+			"files": [
+				"walk.png"
+			],
+			"fps": 12.17535314653,
+			"frames": 34,
+			"frames_per_sheet": 34,
+			"loop": true,
+			"rows_per_direction": 2
+		}
+	},
+	"directions": [
+		"s",
+		"se",
+		"e",
+		"ne",
+		"n",
+		"nw",
+		"w",
+		"sw"
+	],
+	"frame_size": 128,
+	"view_degrees": 20
+}

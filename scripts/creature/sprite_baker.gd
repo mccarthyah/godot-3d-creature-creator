@@ -152,9 +152,9 @@ func _setup(values: Dictionary, clips: Array, pixels: int, pitch: int, anchor: V
 			probe.sample_export_pose(clip, probe.export_duration(clip) * i / 32.0)
 			for child in probe.find_children("*", "MeshInstance3D", true, false):
 				var item := child as MeshInstance3D
-				if item.mesh == null or not item.visible:
+				if item.mesh == null or not item.is_visible_in_tree():
 					continue
-				var box: AABB = item.global_transform * item.get_aabb()
+				var box: AABB = item.global_transform * (item.custom_aabb if item.custom_aabb.size.length_squared() > 0.0 else item.get_aabb())
 				bounds = box if first else bounds.merge(box)
 				first = false
 		await get_tree().process_frame
