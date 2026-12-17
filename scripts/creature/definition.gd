@@ -1,6 +1,7 @@
 extends RefCounted
 
 const OPTIONS := {
+ "leg_structure": ["Classic", "Digitigrade", "Unguligrade"],
  "pupil": ["Classic", "Round", "Vertical slit", "Horizontal slit", "Glowing"],
  "expression": ["Neutral", "Happy", "Angry", "Worried", "Curious"],
  "construction": ["Classic", "Organic", "Sculpted"],
@@ -35,6 +36,7 @@ var defaults: Dictionary = values.duplicate()
 func _init() -> void:
 	values.construction = 1
 	values.effect_mode = 0
+	values.leg_structure = 0
 	values.pupil = 0
 	values.expression = 0
 	for key in FACE_CONTROLS + PROPORTION_CONTROLS:
@@ -64,6 +66,7 @@ func randomize_design(seed_value: int) -> void:
 
 func apply_preset(index: int) -> void:
 	values.effect_mode = 0
+	values.leg_structure = 0
 	values.pupil = 0
 	values.expression = 0
 	for key in FACE_CONTROLS + PROPORTION_CONTROLS:
@@ -164,7 +167,7 @@ func load_design(path: String = "user://creature_design.json") -> Error:
 
 
 const REGIONS := {
- "Anatomy": PROPORTION_CONTROLS + ["construction", "body_blend", "muscularity", "joint_fullness", "waist_fullness", "neck_fullness", "tail_root", "paw_fullness", "archetype", "body", "length", "bulk", "legs", "paws"],
+ "Anatomy": PROPORTION_CONTROLS + ["construction", "body_blend", "muscularity", "joint_fullness", "waist_fullness", "neck_fullness", "tail_root", "paw_fullness", "archetype", "body", "length", "bulk", "legs", "paws", "leg_structure"],
  "Face": FACE_CONTROLS + ["pupil", "expression", "head", "head_size", "eyes", "eye_size", "eye_color", "snout", "mouth", "ears"],
  "Attachments": ["tail", "horns", "feature", "wings", "wing_span", "wing_chord"],
  "Appearance": ["element", "surface", "markings", "primary", "secondary", "accent"]

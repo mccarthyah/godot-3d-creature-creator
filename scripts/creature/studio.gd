@@ -159,14 +159,14 @@ func _refresh() -> void:
 			applicable = kind in [0, 1, 2, 3]
 		controls[key].visible = applicable
 		control_labels[key].visible = applicable
-	for key in ["legs", "paws", "tail", "head", "snout", "markings", "wings", "ears", "mouth", "feature", "eyes", "body", "wing_span", "wing_chord"]:
+	for key in ["leg_structure", "legs", "paws", "tail", "head", "snout", "markings", "wings", "ears", "mouth", "feature", "eyes", "body", "wing_span", "wing_chord"]:
 		if controls.has(key):
 			var visible_for_kind: bool = kind == 0 or (kind == 1 and key not in ["paws", "markings"])
 			if key in ["ears", "mouth", "feature", "eyes", "body"]:
 				visible_for_kind = kind < 4
 			if kind >= 4:
 				visible_for_kind = key in ["snout", "head", "eyes", "mouth"] or (kind != 6 and key in ["legs", "tail", "wings"])
-			if key == "paws":
+			if key in ["paws", "leg_structure"]:
 				visible_for_kind = kind in [0, 1, 4, 5]
 			if key == "markings":
 				visible_for_kind = kind in [0, 5]
@@ -226,7 +226,7 @@ func _build_ui() -> void:
 	var box: VBoxContainer
 	for key in Definition.OPTIONS:
 		box = _page_for(key)
-		control_labels[key] = _label(box, "Body construction" if key == "construction" else key.capitalize())
+		control_labels[key] = _label(box, "Body construction" if key == "construction" else "Leg structure" if key == "leg_structure" else key.capitalize())
 		var option := OptionButton.new()
 		for title in Definition.OPTIONS[key]:
 			option.add_item(title)

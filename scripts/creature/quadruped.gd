@@ -122,7 +122,7 @@ func oval(parent: Node3D, pos: Vector3, size: Vector3, color: Color, soft_role: 
 	return part(parent, MeshFactory.sphere(1.0), pos, size, color, soft_role)
 
 # Elliptical cross sections produce a continuous, tapered silhouette.
-func _organic_limb(parent: Node3D, end: Vector3, upper: float, lower: float, depth: float, color: Color) -> void:
+func _organic_limb(parent: Node3D, end: Vector3, upper: float, lower: float, depth: float, color: Color, origin: Vector3 = Vector3.ZERO) -> void:
 	if organic_mode:
 		var muscle := float(surface_settings.get("muscularity", 1.0))
 		if parent == tail_joint:
@@ -148,7 +148,7 @@ func _organic_limb(parent: Node3D, end: Vector3, upper: float, lower: float, dep
 		var angle := PI * 0.5 * float(i) / 8.0
 		var r := lower * maxf(0.001, cos(angle))
 		rows.append(Vector4(r, distance + lower * sin(angle), r * depth, 0.0))
-	var limb := part(parent, MeshFactory.profile(rows, 32), Vector3.ZERO, Vector3.ONE, color, "limb")
+	var limb := part(parent, MeshFactory.profile(rows, 32), origin, Vector3.ONE, color, "limb")
 	var axis := end.normalized()
 	limb.quaternion = Quaternion(Vector3.RIGHT, PI) if axis.dot(Vector3.UP) < -0.99999 else Quaternion(Vector3.UP, axis)
 
@@ -266,7 +266,7 @@ func rebuild(p: Dictionary) -> void:
 			_organic_limb(joint, Vector3(0, -0.29 * leg * _setting("upper_leg_ratio"), 0), 0.20 * bulk, 0.135 * bulk, 1.12, primary)
 			var knee := pivot(joint, Vector3(0, -0.29 * leg * _setting("upper_leg_ratio"), 0))
 			knees.append(knee)
-			_organic_limb(knee, Vector3(0, -(0.26 + 0.29 * (1.0 - _setting("upper_leg_ratio"))) * leg, 0.07), 0.135 * bulk, 0.10 * bulk, 1.08, primary)
+			_lower_leg(knee, Vector3(0, -(0.26 + 0.29 * (1.0 - _setting("upper_leg_ratio"))) * leg, 0.07), 0.135 * bulk, 0.10 * bulk, 1.08, primary)
 			_build_foot(knee, Vector3(0, -(0.26 + 0.29 * (1.0 - _setting("upper_leg_ratio"))) * leg, 0.07), bulk, int(p.paws), secondary, accent)
 	oval(body_root, Vector3(0, 0.20, 0.46 * length), Vector3(w * 0.76, 0.32, 0.31 * length), primary, "neck")
 	head_joint = pivot(body_root, Vector3(0, 0.36, 0.59 * length), "head_surface")
@@ -658,7 +658,7 @@ func _build_alternate(p: Dictionary) -> void:
 			_organic_limb(hip, Vector3(0, -0.32 * leg * _setting("upper_leg_ratio"), 0), 0.20, 0.125, 1.1, primary)
 			var knee := pivot(hip, Vector3(0, -0.32 * leg * _setting("upper_leg_ratio"), 0))
 			knees.append(knee)
-			_organic_limb(knee, Vector3(0, -(0.25 + 0.32 * (1.0 - _setting("upper_leg_ratio"))) * leg, 0.12), 0.125, 0.09, 1.1, primary)
+			_lower_leg(knee, Vector3(0, -(0.25 + 0.32 * (1.0 - _setting("upper_leg_ratio"))) * leg, 0.12), 0.125, 0.09, 1.1, primary)
 			_build_foot(knee, Vector3(0, -(0.25 + 0.32 * (1.0 - _setting("upper_leg_ratio"))) * leg, 0.12), bulk, int(p.paws), secondary, accent)
 			var arm := pivot(body_root, Vector3(side * w, 0.20, 0.08), "limb_surface")
 			arms.append(arm)
@@ -796,7 +796,7 @@ func _build_new(p: Dictionary) -> void:
 				_organic_limb(hip, Vector3(0, -0.28 * leg * _setting("upper_leg_ratio"), 0), 0.145, 0.11, 1.1, primary)
 				var knee := pivot(hip, Vector3(0, -0.28 * leg * _setting("upper_leg_ratio"), 0))
 				knees.append(knee)
-				_organic_limb(knee, Vector3(0, -(0.15 + 0.28 * (1.0 - _setting("upper_leg_ratio"))) * leg, 0.09), 0.11, 0.075, 1.1, primary)
+				_lower_leg(knee, Vector3(0, -(0.15 + 0.28 * (1.0 - _setting("upper_leg_ratio"))) * leg, 0.09), 0.11, 0.075, 1.1, primary)
 				_build_foot(knee, Vector3(0, -(0.15 + 0.28 * (1.0 - _setting("upper_leg_ratio"))) * leg, 0.09), bulk, int(p.paws), secondary, accent)
 			var wing := pivot(body_root, _anchor(Vector3.ZERO, Vector3(0.38 * bulk, 0.39, 0.58 * length), Vector3(side * 0.29 * bulk, 0.20, 0), 0.10), "wing_surface")
 			wings.append(wing)
@@ -994,10 +994,31 @@ func _build_brow(eye: Node3D, tint: Color, side: float) -> void:
 	brows.append(brow)
 	oval(brow, Vector3.ZERO, Vector3(0.095, 0.026, 0.038) * eye_scale * _setting("brow_size"), tint.darkened(0.25))
 
+# Keep the IK endpoint unchanged while shaping a raised heel and metatarsus.
+# Both segments share the knee pivot, so the existing two-bone solver remains valid.
+func _lower_leg(parent: Node3D, end: Vector3, upper: float, lower: float, depth: float, color: Color) -> void:
+	var structure := int(surface_settings.get("leg_structure", 0))
+	if structure == 0:
+		_organic_limb(parent, end, upper, lower, depth, color)
+		return
+	var hock := end * (0.55 if structure == 1 else 0.46)
+	hock.z -= end.length() * (0.30 if structure == 1 else 0.22)
+	var radius := lower * (0.83 if structure == 1 else 0.72)
+	_organic_limb(parent, hock, upper, radius, depth, color)
+	_organic_limb(parent, end - hock, radius, lower * 0.78, depth, color, hock)
+
 func _build_foot(parent: Node3D, pos: Vector3, bulk: float, style: int, secondary: Color, accent: Color) -> void:
 	foot_offsets[parent] = pos
 	foot_rest[parent] = body_root.transform * (parent.get_parent().transform * (parent.transform * pos))
 	bulk *= _setting("toe_size")
+	var structure := int(surface_settings.get("leg_structure", 0))
+	if structure == 2:
+		# Rounded paired hoof halves, seated at the original contact point.
+		for side in [-1.0, 1.0]:
+			oval(parent, pos + Vector3(side * 0.065 * bulk, 0, 0.025), Vector3(0.075 * bulk, 0.14, 0.145), accent)
+		return
+	if structure == 1:
+		bulk *= 0.86
 	if style == 3:
 		part(parent, BoxMesh.new(), pos, Vector3(0.27 * bulk, 0.22, 0.30), accent)
 		return

@@ -37,5 +37,22 @@ func _run() -> void:
 		assert(model.motion == "Walk")
 		model.free()
 		await process_frame
+	for kind in [0, 1, 4, 5]:
+		for structure in [0, 1, 2]:
+			design.apply_preset(0)
+			design.values.archetype = kind
+			design.values.leg_structure = structure
+			var model := Builder.new()
+			root.add_child(model)
+			model.set_process(false)
+			model.rebuild(design.values)
+			assert(model.foot_offsets.size() == model.knees.size())
+			for clip in ["Idle", "Walk", "Sprint", "Land"]:
+				for fraction in [0.0, 0.25, 0.5, 0.75]:
+					model.sample_export_pose(clip, model.export_duration(clip) * fraction)
+					for knee in model.knees:
+						assert(knee.transform.is_finite())
+			model.free()
+			await process_frame
 	print("Advanced anatomy smoke test complete")
 	quit()
