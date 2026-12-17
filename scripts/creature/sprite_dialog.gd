@@ -12,6 +12,8 @@ var _custom: SpinBox
 var _custom_label: Label
 var _fps: OptionButton
 var _angle: OptionButton
+var _directions: OptionButton
+var _folder: LineEdit
 var _summary: Label
 var _progress: ProgressBar
 var _action: Button
@@ -26,7 +28,7 @@ func _ready() -> void:
 	exclusive = true
 	transient = true
 	unresizable = true
-	size = Vector2i(540, 530)
+	size = Vector2i(580, 650)
 	close_requested.connect(_close)
 	var background := ColorRect.new()
 	background.color = Color("111d30")
@@ -36,7 +38,7 @@ func _ready() -> void:
 	background.add_child(body)
 	body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 24)
 	body.add_theme_constant_override("separation", 12)
-	_label(body, "Eight directions", 24, Color.WHITE)
+	_label(body, "Directional sprites", 24, Color.WHITE)
 	_label(body, "Transparent PNG sheets  /  Godot SpriteFrames  /  JSON", 15, ACCENT)
 	_settings = GridContainer.new()
 	_settings.columns = 2
@@ -69,6 +71,22 @@ func _ready() -> void:
 	_settings.add_child(_custom)
 	_fps = _choice("Frame rate", ["12 fps", "16 fps", "24 fps", "30 fps"], 2)
 	_angle = _choice("Camera angle", ["Level  /  0°", "Raised  /  20°", "Overhead  /  35°"], 1)
+	_directions = _choice("Directions", ["8 directions", "16 directions"], 0)
+	if not OS.has_feature("web"):
+		_label(_settings, "Output folder", 16, Color("d5dfef"))
+		var folder_row := HBoxContainer.new()
+		_settings.add_child(folder_row)
+		_folder = LineEdit.new()
+		_folder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_folder.text = ProjectSettings.globalize_path("user://")
+		var config := ConfigFile.new()
+		if config.load("user://export_settings.cfg") == OK:
+			_folder.text = str(config.get_value("export", "folder", _folder.text))
+		folder_row.add_child(_folder)
+		var browse := Button.new()
+		browse.text = "Browse"
+		folder_row.add_child(browse)
+		browse.pressed.connect(_browse_folder)
 	_summary = _label(body, "", 15, Color("d5dfef"))
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_summary.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -129,21 +147,33 @@ func _rate() -> int:
 	return [12, 16, 24, 30][_fps.selected]
 
 
+func _direction_count() -> int:
+	return 16 if _directions != null and _directions.selected == 1 else 8
+
 func _describe() -> void:
+	if _summary == null:
+		return
 	_custom.visible = _size.selected == SIZES.size()
 	_custom_label.visible = _custom.visible
 	var pixels := _pixels()
+	var directions := _direction_count()
+	if directions == 16 and pixels > 256:
+		_summary.text = "16 directions supports resolutions up to 256 px."
+		_action.disabled = true
+		return
+	if _job == null and _path.is_empty():
+		_action.disabled = false
 	var count := 0
 	var files := 0
 	var largest := Vector2i.ZERO
 	for clip: String in _clips():
-		var info := Baker.layout(clip, pixels, _rate())
+		var info := Baker.layout(clip, pixels, _rate(), directions)
 		count += info.frames
 		files += info.files.size()
-		var sheet := Vector2i(info.columns, info.rows_per_direction * Baker.DIRECTIONS.size()) * pixels
+		var sheet := Vector2i(info.columns, info.rows_per_direction * directions) * pixels
 		if sheet.x * sheet.y > largest.x * largest.y:
 			largest = sheet
-	_summary.text = "%d × %d px per frame   ·   %d frames across 8 directions\n" % [pixels, pixels, count * 8]
+	_summary.text = "%d × %d px per frame   ·   %d frames across %d directions\n" % [pixels, pixels, count * directions, directions]
 	_summary.text += "%d PNG%s   ·   Largest sheet %d × %d px\n" % [
 		files, "" if files == 1 else "s", largest.x, largest.y]
 	_summary.text += "Idle and Walk loop. Other animations play once."
@@ -182,11 +212,21 @@ func _activate() -> void:
 	_back.text = "Cancel"
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-")
 	var path := "user://sprites_%dpx_%dfps_%s_%d.zip" % [_pixels(), _rate(), stamp, Time.get_ticks_msec()]
+	if _folder != null:
+		var folder := _folder.text.strip_edges()
+		if not folder.is_absolute_path() or not DirAccess.dir_exists_absolute(folder):
+			_reset()
+			_summary.text = "Choose an existing absolute output folder."
+			return
+		path = folder.path_join(path.get_file())
+		var config := ConfigFile.new()
+		config.set_value("export", "folder", folder)
+		config.save("user://export_settings.cfg")
 	_job = Baker.new()
 	add_child(_job)
 	_job.progress.connect(_update_progress)
 	var angle: int = [0, 20, 35][_angle.selected]
-	var result := await _job.bake(values, _clips(), _pixels(), _rate(), angle, path)
+	var result := await _job.bake(values, _clips(), _pixels(), _rate(), angle, path, _direction_count())
 	_job.queue_free()
 	_job = null
 	if result != OK:
@@ -203,7 +243,7 @@ func _activate() -> void:
 func _update_progress(current: int, total: int, clip: String) -> void:
 	_progress.value = 100.0 * current / total
 	_summary.text = "%s · %d of %d frames\nKeep this window open while the ZIP is built." % [
-		clip.capitalize(), current * 8, total * 8]
+		clip.capitalize(), current * _direction_count(), total * _direction_count()]
 
 
 func _back_pressed() -> void:
@@ -225,3 +265,15 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		set_input_as_handled()
 		_close()
+
+
+func _browse_folder() -> void:
+	var dialog := FileDialog.new()
+	dialog.file_mode = FileDialog.FILE_MODE_OPEN_DIR
+	dialog.access = FileDialog.ACCESS_FILESYSTEM
+	add_child(dialog)
+	dialog.dir_selected.connect(func(path: String):
+		_folder.text = path
+		dialog.queue_free())
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered_ratio(0.7)

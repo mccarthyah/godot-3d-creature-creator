@@ -84,6 +84,7 @@ func part(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color: Color,
 		eligible = true
 	var item := MeshInstance3D.new()
 	item.mesh = mesh
+	item.set_meta("attachment_role", soft_role)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.roughness = 0.67
@@ -323,6 +324,7 @@ func rebuild(p: Dictionary) -> void:
 	_finish_organic(p)
 
 func _finish_organic(p: Dictionary) -> void:
+	_build_custom_attachments(p)
 	if not organic_mode:
 		return
 	var skin := OrganicSkin.new()
@@ -1309,3 +1311,76 @@ func _paint_mesh(item: MeshInstance3D) -> void:
 		result.surface_set_material(index, mat)
 	item.material_override = result.surface_get_material(0) if result.get_surface_count() == 1 else null
 	item.mesh = result
+
+
+func _build_custom_attachments(p: Dictionary) -> void:
+	var entries: Array = p.get("attachments", [])
+	if entries.is_empty():
+		return
+	var torso: MeshInstance3D
+	var best := 0.0
+	for child in body_root.find_children("*", "MeshInstance3D", true, false):
+		var item := child as MeshInstance3D
+		if item.get_meta("attachment_role", "") != "torso" or item.mesh == null:
+			continue
+		var volume := item.get_aabb().size * item.scale.abs()
+		var score := volume.x * volume.y * volume.z
+		if score > best:
+			best = score
+			torso = item
+	if torso == null:
+		return
+	var bounds := torso.get_aabb()
+	var faces := torso.mesh.get_faces()
+	for entry in entries:
+		var angles: Array = [float(entry.angle)]
+		if entry.mirror and absf(sin(deg_to_rad(entry.angle))) > 0.01:
+			angles.append(-float(entry.angle))
+		for angle: float in angles:
+			var radial := Vector3(sin(deg_to_rad(angle)), cos(deg_to_rad(angle)), 0)
+			var center := bounds.get_center() + Vector3(0, 0, bounds.size.z * 0.5 * float(entry.along))
+			var start := center + radial * bounds.size.length() * 2.0
+			var closest := INF
+			var hit := center
+			var hit_normal := radial
+			for i in range(0, faces.size(), 3):
+				var point: Variant = Geometry3D.ray_intersects_triangle(start, -radial, faces[i], faces[i+1], faces[i+2])
+				if point is Vector3 and start.distance_squared_to(point) < closest:
+					closest = start.distance_squared_to(point)
+					hit = point
+					hit_normal = (faces[i+1] - faces[i]).cross(faces[i+2] - faces[i]).normalized()
+					if hit_normal.dot(radial) < 0.0:
+						hit_normal = -hit_normal
+			if closest == INF:
+				continue
+			var parent := torso.get_parent() as Node3D
+			var normal := (torso.basis.inverse().transposed() * hit_normal).normalized()
+			var mount := Node3D.new()
+			parent.add_child(mount)
+			mount.position = torso.transform * hit - normal * (0.065 if organic_mode else 0.025)
+			mount.name = "CustomAttachment"
+			mount.quaternion = Quaternion(Vector3.UP, normal) * Quaternion(Vector3.RIGHT, deg_to_rad(float(entry.tilt)))
+			var size := float(entry.size)
+			var mesh: Mesh
+			var dims := Vector3(0.13, 0.36, 0.13) * size
+			match int(entry.kind):
+				3, 4, 5:
+					mesh = SphereMesh.new()
+					dims = Vector3(0.23, 0.30, 0.055) * size
+				_:
+					var cone := CylinderMesh.new()
+					cone.top_radius = 0.0 if int(entry.kind) != 2 else 0.12
+					cone.bottom_radius = 0.5
+					cone.height = 1.0
+					cone.radial_segments = 5 if int(entry.kind) == 2 else 12
+					mesh = cone
+					if int(entry.kind) == 6:
+						dims *= Vector3(0.4, 1.3, 0.4)
+			var ornament := MeshInstance3D.new()
+			ornament.mesh = mesh
+			ornament.scale = dims
+			ornament.position.y = dims.y * 0.35
+			var material := StandardMaterial3D.new()
+			material.albedo_color = p.accent
+			ornament.material_override = material
+			mount.add_child(ornament)

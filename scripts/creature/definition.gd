@@ -37,6 +37,7 @@ var defaults: Dictionary = values.duplicate()
 
 func _init() -> void:
 	values.construction = 1
+	values.attachments = []
 	values.personality = 0
 	values.paint_pattern = 0
 	values.effect_mode = 0
@@ -51,7 +52,7 @@ func _init() -> void:
 		values[key] = 0
 	for key in SURFACE_CONTROLS:
 		values[key] = 1.0
-	defaults = values.duplicate()
+	defaults = values.duplicate(true)
 
 func randomize_design(seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -69,6 +70,7 @@ func randomize_design(seed_value: int) -> void:
 	values.eye_color = Color.from_hsv(fposmod(hue + 0.5, 1.0), 0.55, 0.95)
 
 func apply_preset(index: int) -> void:
+	values.attachments = []
 	values.effect_mode = 0
 	values.leg_structure = 0
 	values.pupil = 0
@@ -124,7 +126,7 @@ func apply_element(index: int) -> void:
 	values.surface = [0, 0, 1, 0, 3, 1, 0, 0, 3, 1, 1][values.element]
 
 func save_design(path: String = "user://creature_design.json") -> Error:
-	var data := values.duplicate()
+	var data := values.duplicate(true)
 	for key in ["primary", "secondary", "accent", "eye_color"]:
 		data[key] = values[key].to_html()
 	var file := FileAccess.open(path, FileAccess.WRITE)
@@ -139,7 +141,7 @@ func load_design(path: String = "user://creature_design.json") -> Error:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not parsed is Dictionary:
 		return ERR_INVALID_DATA
-	var next := defaults.duplicate()
+	var next := defaults.duplicate(true)
 	# Legacy saved designs preserve their exact modular anatomy.
 	next.construction = 0
 	for key in ["wing_span", "wing_chord", "eye_size"]:
@@ -149,7 +151,11 @@ func load_design(path: String = "user://creature_design.json") -> Error:
 		if not parsed.has(key):
 			continue
 		var value: Variant = parsed[key]
-		if values[key] is Color:
+		if key == "attachments":
+			if not value is Array:
+				return ERR_INVALID_DATA
+			next[key] = sanitize_attachments(value)
+		elif values[key] is Color:
 			if not value is String or not Color.html_is_valid(value):
 				return ERR_INVALID_DATA
 			next[key] = Color.html(value)
@@ -267,3 +273,42 @@ func rename_named(old_title: String, new_title: String) -> Error:
 	if result != OK:
 		delete_named(new_title)
 	return result
+
+
+const ATTACHMENT_TYPES := ["Horn", "Spine", "Crystal", "Plate", "Leaf", "Fin", "Quill"]
+
+static func sanitize_attachments(raw: Array) -> Array:
+	var result: Array = []
+	for entry in raw.slice(0, 12):
+		if not entry is Dictionary:
+			continue
+		var clean := {"kind": 0, "angle": 0.0, "along": 0.0, "size": 1.0, "tilt": 0.0, "mirror": false}
+		for key in ["kind", "angle", "along", "size", "tilt"]:
+			var v: Variant = entry.get(key, clean[key])
+			if v is float or v is int:
+				clean[key] = float(v)
+		clean.kind = clampi(int(clean.kind), 0, ATTACHMENT_TYPES.size() - 1)
+		clean.angle = clampf(clean.angle, -180, 180)
+		clean.along = clampf(clean.along, -0.8, 0.8)
+		clean.size = clampf(clean.size, 0.3, 2.0)
+		clean.tilt = clampf(clean.tilt, -90, 90)
+		clean.mirror = entry.get("mirror", false) == true
+		result.append(clean)
+	return result
+
+func crossbreed(other: Dictionary, seed_value: int, mutation: float, locks: Array[String]) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	for key in values:
+		if key in locks or key in ["archetype", "construction", "attachments"] or not other.has(key):
+			continue
+		var a: Variant = values[key]
+		var b: Variant = other[key]
+		if a is Color and b is Color:
+			values[key] = a.lerp(b, rng.randf_range(0.2, 0.8))
+		elif a is float and (b is float or b is int):
+			var low := 0.25 if key in SURFACE_CONTROLS else 0.6 if key in ANATOMY_CONTROLS else 0.7
+			var high := 2.0 if key in SURFACE_CONTROLS else 1.5 if key in ANATOMY_CONTROLS else 1.35
+			values[key] = clampf(lerpf(a, float(b), rng.randf()) + rng.randf_range(-mutation, mutation), low, high)
+		elif a is int and b is int and rng.randf() < 0.5:
+			values[key] = b

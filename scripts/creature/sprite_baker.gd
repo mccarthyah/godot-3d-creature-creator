@@ -4,6 +4,9 @@ extends Node
 signal progress(completed: int, total: int, clip: String)
 
 const DIRECTIONS := ["s", "se", "e", "ne", "n", "nw", "w", "sw"]
+const DIRECTIONS_16 := ["s", "sse", "se", "ese", "e", "ene", "ne", "nne", "n", "nnw", "nw", "wnw", "w", "wsw", "sw", "ssw"]
+var direction_count := 8
+var grid := Vector2i(4, 2)
 const MAX_SIDE := 4096
 const MIN_PIXELS := 16
 const MAX_PIXELS := 512
@@ -15,13 +18,13 @@ var _view: SubViewport
 var _zip: ZIPPacker
 
 
-static func layout(clip: String, pixels: int, fps: int) -> Dictionary:
+static func layout(clip: String, pixels: int, fps: int, directions: int = 8) -> Dictionary:
 	var duration: float = TAU if clip == "Idle" else float(Builder.CLIP_LENGTHS.get(clip, 2.0))
 	var count := maxi(2, roundi(duration * fps))
 	# Keep all eight directions together on each page. Split long clips in
 	# time so neither dimension ever exceeds the texture limit.
 	var across := floori(float(MAX_SIDE) / pixels)
-	var per_page := mini(count, across * floori(float(across) / DIRECTIONS.size()))
+	var per_page := mini(count, across * maxi(1, floori(float(across) / directions)))
 	var rows := ceili(float(per_page) / across)
 	var columns := ceili(float(per_page) / rows)
 	var files := PackedStringArray()
@@ -44,7 +47,11 @@ static func sample_time(info: Dictionary, frame: int) -> float:
 	return info.duration * frame / (info.frames if info.loop else info.frames - 1)
 
 
-func bake(values: Dictionary, clips: Array, pixels: int, fps: int, pitch: int, path: String) -> Error:
+func bake(values: Dictionary, clips: Array, pixels: int, fps: int, pitch: int, path: String, directions: int = 8) -> Error:
+	if directions not in [8, 16] or (directions == 16 and pixels > 256):
+		return ERR_INVALID_PARAMETER
+	direction_count = directions
+	grid = Vector2i(4, directions >> 2)
 	if clips.is_empty() or pixels < MIN_PIXELS or pixels > MAX_PIXELS or fps not in [12, 16, 24, 30]:
 		return ERR_INVALID_PARAMETER
 	if DisplayServer.get_name() == "headless":
@@ -56,12 +63,12 @@ func bake(values: Dictionary, clips: Array, pixels: int, fps: int, pitch: int, p
 	for clip: String in clips:
 		if (clip != "Idle" and not Builder.CLIP_LENGTHS.has(clip)) or plan.has(clip):
 			return ERR_INVALID_PARAMETER
-		var info := layout(clip, pixels, fps)
+		var info := layout(clip, pixels, fps, directions)
 		plan[clip] = info
 		total += info.frames
 	var anchor := Vector2i(roundi(pixels * 0.5), roundi(pixels * 0.5))
 	var meta := {"frame_size": pixels, "anchor": [anchor.x, anchor.y],
-		"directions": DIRECTIONS, "view_degrees": pitch, "animations": plan}
+		"directions": DIRECTIONS_16 if directions == 16 else DIRECTIONS, "view_degrees": pitch, "animations": plan}
 	_zip = ZIPPacker.new()
 	var error := _zip.open(path)
 	if error != OK:
@@ -70,7 +77,7 @@ func bake(values: Dictionary, clips: Array, pixels: int, fps: int, pitch: int, p
 	var done := 0
 	for clip: String in plan:
 		var info: Dictionary = plan[clip]
-		var sheet := Image.create(info.columns * pixels, info.rows_per_direction * 8 * pixels,
+		var sheet := Image.create(info.columns * pixels, info.rows_per_direction * direction_count * pixels,
 			false, Image.FORMAT_RGBA8)
 		var page := 0
 		for frame in info.frames:
@@ -89,10 +96,10 @@ func bake(values: Dictionary, clips: Array, pixels: int, fps: int, pitch: int, p
 			image.convert(Image.FORMAT_RGBA8)
 			# Smooth silhouette edges while retaining straight alpha for PNG.
 			image.fix_alpha_edges()
-			if image.get_size() != GRID * pixels:
-				image.resize(GRID.x * pixels, GRID.y * pixels, Image.INTERPOLATE_BILINEAR)
-			for d in DIRECTIONS.size():
-				var source := Vector2i(d % GRID.x, d >> 2) * pixels
+			if image.get_size() != grid * pixels:
+				image.resize(grid.x * pixels, grid.y * pixels, Image.INTERPOLATE_BILINEAR)
+			for d in direction_count:
+				var source := Vector2i(d % grid.x, d >> 2) * pixels
 				var dest := frame_rect(info, pixels, d, frame)
 				sheet.blit_rect(image, Rect2i(source, dest.size), dest.position)
 			done += 1
@@ -111,7 +118,7 @@ func bake(values: Dictionary, clips: Array, pixels: int, fps: int, pitch: int, p
 		progress.emit(total, total, "packaging")
 		error = _write("animations.json", JSON.stringify(meta, "\t").to_utf8_buffer())
 	if error == OK:
-		error = _write("frames.tres", frames_resource(plan, pixels).to_utf8_buffer())
+		error = _write("frames.tres", frames_resource(plan, pixels, direction_count).to_utf8_buffer())
 	if error == OK:
 		var first: String = "Walk" if plan.has("Walk") else clips[0]
 		error = _write("creature.tscn", scene_text(first, anchor).to_utf8_buffer())
@@ -136,7 +143,7 @@ func _write(filename: String, data: PackedByteArray) -> Error:
 
 func _setup(values: Dictionary, clips: Array, pixels: int, pitch: int, anchor: Vector2i) -> void:
 	_view = SubViewport.new()
-	_view.size = GRID * (pixels * 2 if pixels <= 256 else pixels)
+	_view.size = grid * (pixels * 2 if pixels <= 256 else pixels)
 	_view.own_world_3d = true
 	_view.transparent_bg = true
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -163,7 +170,7 @@ func _setup(values: Dictionary, clips: Array, pixels: int, pitch: int, anchor: V
 	var span := maxf(1.0, bounds.size.length() * 1.18)
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = span * GRID.y
+	camera.size = span * grid.y
 	camera.position.z = span * 5.0
 	camera.far = span * 12.0
 	var env := Environment.new()
@@ -179,13 +186,13 @@ func _setup(values: Dictionary, clips: Array, pixels: int, pitch: int, anchor: V
 	_light(Vector3(4, 1, 3), Color("d5e5ff"), 0.52)
 	_light(Vector3(1, 3, -4), Color("fff0db"), 1.4)
 	var tilt := Basis(Vector3.RIGHT, deg_to_rad(pitch))
-	for d in DIRECTIONS.size():
+	for d in direction_count:
 		var model := Builder.new()
 		_view.add_child(model)
 		model.set_process(false)
 		model.rebuild(values)
-		model.basis = tilt * Basis(Vector3.UP, d * TAU / 8)
-		model.position = Vector3((d % GRID.x) - 1.5, 0.5 - (d >> 2), 0) * span - model.basis * center
+		model.basis = tilt * Basis(Vector3.UP, d * TAU / direction_count)
+		model.position = Vector3((d % grid.x) - 1.5, (grid.y - 1) * 0.5 - (d >> 2), 0) * span - model.basis * center
 		_models.append(model)
 
 
@@ -198,7 +205,8 @@ func _light(direction: Vector3, tint: Color, energy: float) -> void:
 
 
 ## Relative paths keep each unpacked set portable between Godot projects.
-static func frames_resource(plan: Dictionary, pixels: int) -> String:
+static func frames_resource(plan: Dictionary, pixels: int, directions: int = 8) -> String:
+	var names: Array = DIRECTIONS_16 if directions == 16 else DIRECTIONS
 	var lines := PackedStringArray(['[gd_resource type="SpriteFrames" format=3]', ""])
 	var animations := PackedStringArray()
 	for clip: String in plan:
@@ -206,8 +214,8 @@ static func frames_resource(plan: Dictionary, pixels: int) -> String:
 			lines.append('[ext_resource type="Texture2D" path="%s" id="%s"]' % [file, file.get_basename()])
 	for clip: String in plan:
 		var info: Dictionary = plan[clip]
-		for d in DIRECTIONS.size():
-			var name_2d := "%s_%s" % [clip.to_lower().replace(" ", "_"), DIRECTIONS[d]]
+		for d in names.size():
+			var name_2d := "%s_%s" % [clip.to_lower().replace(" ", "_"), names[d]]
 			var frames := PackedStringArray()
 			for f in info.frames:
 				var rect := frame_rect(info, pixels, d, f)

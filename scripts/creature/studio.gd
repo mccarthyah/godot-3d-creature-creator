@@ -31,9 +31,20 @@ var export_directions: OptionButton
 var export_scope: OptionButton
 var export_pitch: SpinBox
 var animated_model: CheckBox
+var history: Array[Dictionary] = []
+var future: Array[Dictionary] = []
+var last_snapshot: Dictionary = {}
+var restoring := false
+var attachment_picker: OptionButton
+var attachment_fields: Dictionary = {}
+var attachment_sync := false
+var studio_env: Environment
+var studio_panel: PanelContainer
+var preview_button: Button
 
 func _ready() -> void:
 	var env := Environment.new()
+	studio_env = env
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("202d42")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -74,7 +85,7 @@ func _update_camera() -> void:
 	var target := Vector3(0, 0.85, 0)
 	camera.position = target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * distance
 	camera.look_at(target)
-	camera.h_offset = -0.65
+	camera.h_offset = 0.0 if studio_panel != null and not studio_panel.visible else -0.65
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
@@ -100,6 +111,14 @@ func _schedule_refresh() -> void:
 
 func _refresh() -> void:
 	rebuild_ticket += 1
+	if not restoring and not last_snapshot.is_empty() and last_snapshot != design.values:
+		history.append(last_snapshot.duplicate(true))
+		if history.size() > 40:
+			history.pop_front()
+		future.clear()
+	last_snapshot = design.values.duplicate(true)
+	if attachment_picker != null:
+		_sync_attachments()
 	var old_base: String = creature.base_motion
 	creature.rebuild(design.values)
 	var kind := int(design.values.archetype)
@@ -189,6 +208,7 @@ func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var panel := PanelContainer.new()
+	studio_panel = panel
 	layer.add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	panel.offset_left = 12
@@ -200,6 +220,29 @@ func _build_ui() -> void:
 	panel.add_child(shell)
 	var heading := _label(shell, "CREATURE STUDIO")
 	heading.add_theme_font_size_override("font_size", 22)
+	var history_row := HBoxContainer.new()
+	shell.add_child(history_row)
+	for title in ["Undo", "Redo", "Preview"]:
+		var action := Button.new()
+		action.text = title
+		action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		history_row.add_child(action)
+		action.pressed.connect(func():
+			if title == "Preview":
+				studio_panel.hide()
+				preview_button.show()
+				camera.h_offset = 0.0
+			else:
+				_restore_history(title == "Redo"))
+	preview_button = Button.new()
+	preview_button.text = "Return to studio"
+	preview_button.position = Vector2(12, 12)
+	layer.add_child(preview_button)
+	preview_button.hide()
+	preview_button.pressed.connect(func():
+		studio_panel.show()
+		preview_button.hide()
+		_update_camera())
 	var nav := GridContainer.new()
 	nav.columns = 2
 	shell.add_child(nav)
@@ -444,6 +487,8 @@ func _build_ui() -> void:
 	box.add_child(status)
 	_build_library(box)
 	_build_export(pages["Export"])
+	_build_attachment_editor(pages["Attachments"])
+	_build_studio_tools(pages["Library"])
 
 func _show_page(title: String) -> void:
 	for name in pages:
@@ -606,3 +651,135 @@ func _choose_model_path() -> void:
 		export_status.text = "Model: " + error_string(exporter.export_model(design.values.duplicate(), path, clips)))
 	dialog.canceled.connect(dialog.queue_free)
 	dialog.popup_centered_ratio(0.7)
+
+
+func _restore_history(redo: bool) -> void:
+	var source: Array[Dictionary] = future if redo else history
+	var target: Array[Dictionary] = history if redo else future
+	if source.is_empty():
+		return
+	target.append(design.values.duplicate(true))
+	design.values = source.pop_back()
+	restoring = true
+	_sync_controls()
+	restoring = false
+
+func _build_attachment_editor(box: VBoxContainer) -> void:
+	_label(box, "Custom torso attachments")
+	attachment_picker = OptionButton.new()
+	box.add_child(attachment_picker)
+	attachment_picker.item_selected.connect(func(_i: int): _sync_attachments())
+	var row := HBoxContainer.new()
+	box.add_child(row)
+	for title in ["Add", "Duplicate", "Remove"]:
+		var button := Button.new()
+		button.text = title
+		row.add_child(button)
+		button.pressed.connect(func():
+			var entries: Array = design.values.attachments
+			var index := attachment_picker.selected
+			if title == "Remove" and index >= 0:
+				entries.remove_at(index)
+			elif title == "Add" and entries.size() < 12:
+				entries.append(Definition.sanitize_attachments([{}])[0])
+			elif title == "Duplicate" and index >= 0 and entries.size() < 12:
+				entries.append(entries[index].duplicate(true))
+			_sync_attachments()
+			if title != "Remove" and not entries.is_empty():
+				attachment_picker.select(entries.size() - 1)
+				_sync_attachments()
+			_refresh())
+	var kind := OptionButton.new()
+	for title in Definition.ATTACHMENT_TYPES:
+		kind.add_item(title)
+	box.add_child(kind)
+	attachment_fields.kind = kind
+	kind.item_selected.connect(func(i: int): _edit_attachment("kind", i))
+	for key in ["angle", "along", "size", "tilt"]:
+		_label(box, key.capitalize())
+		var slider := HSlider.new()
+		var limits: Array = {"angle": [-180,180,5], "along": [-0.8,0.8,0.05], "size": [0.3,2.0,0.05], "tilt": [-90,90,5]}[key]
+		slider.min_value = limits[0]
+		slider.max_value = limits[1]
+		slider.step = limits[2]
+		slider.custom_minimum_size.y = 36
+		box.add_child(slider)
+		attachment_fields[key] = slider
+		slider.value_changed.connect(func(v: float): _edit_attachment(key, v))
+	var mirror := CheckBox.new()
+	mirror.text = "Mirror across body"
+	box.add_child(mirror)
+	attachment_fields.mirror = mirror
+	mirror.toggled.connect(func(v: bool): _edit_attachment("mirror", v))
+	_sync_attachments()
+
+func _sync_attachments() -> void:
+	attachment_sync = true
+	var entries: Array = design.values.attachments
+	var index := attachment_picker.selected
+	attachment_picker.clear()
+	for i in entries.size():
+		attachment_picker.add_item("%d · %s" % [i+1, Definition.ATTACHMENT_TYPES[int(entries[i].kind)]])
+	if not entries.is_empty():
+		index = clampi(index, 0, entries.size()-1)
+		attachment_picker.select(index)
+		for key in attachment_fields:
+			var field: Control = attachment_fields[key]
+			if field is OptionButton:
+				field.select(int(entries[index][key]))
+			elif field is HSlider:
+				field.set_value_no_signal(float(entries[index][key]))
+			elif field is CheckBox:
+				field.set_pressed_no_signal(bool(entries[index][key]))
+	for field in attachment_fields.values():
+		field.visible = not entries.is_empty()
+	attachment_sync = false
+
+func _edit_attachment(key: String, value: Variant) -> void:
+	if attachment_sync or attachment_picker.selected < 0:
+		return
+	design.values.attachments[attachment_picker.selected][key] = value
+	_schedule_refresh()
+
+func _build_studio_tools(box: VBoxContainer) -> void:
+	_label(box, "Genetics · selected library creature is parent B")
+	var mutation := HSlider.new()
+	mutation.max_value = 0.2
+	mutation.step = 0.01
+	mutation.value = 0.05
+	box.add_child(mutation)
+	var breed := Button.new()
+	breed.text = "Crossbreed with selected"
+	box.add_child(breed)
+	breed.pressed.connect(func():
+		if library_picker.selected < 0:
+			return
+		var other := Definition.new()
+		var result := other.load_design(design.library_path(library_picker.get_item_text(library_picker.selected)))
+		if result != OK:
+			library_status.text = error_string(result)
+			return
+		if other.values.archetype != design.values.archetype:
+			library_status.text = "Choose a parent of the same archetype."
+			return
+		design.crossbreed(other.values, int(seed_box.value), mutation.value, locked)
+		_sync_controls()
+		library_status.text = "Offspring preview. Save under a new name.")
+	_label(box, "Studio background")
+	var background := ColorPickerButton.new()
+	background.color = studio_env.background_color
+	box.add_child(background)
+	background.color_changed.connect(func(c: Color): studio_env.background_color = c)
+	for title in ["Save recovery snapshot", "Restore recovery snapshot"]:
+		var button := Button.new()
+		button.text = title
+		box.add_child(button)
+		button.pressed.connect(func():
+			var result: Error
+			if title.begins_with("Save"):
+				result = design.save_design("user://recovery.json")
+			else:
+				result = design.load_design("user://recovery.json")
+				if result == OK:
+					_sync_controls()
+			library_status.text = error_string(result))
