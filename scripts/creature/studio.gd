@@ -39,6 +39,9 @@ func _ready() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("e4eaff")
 	env.ambient_light_energy = 0.65
+	env.ssao_enabled = true
+	env.ssao_radius = 0.45
+	env.ssao_intensity = 1.6
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
