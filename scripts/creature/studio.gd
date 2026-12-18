@@ -50,7 +50,24 @@ var heading: Label
 var tools_button: Button
 var tools_open := false
 var page_picker: OptionButton
-var compact_nav := false
+var category_pages := {"Body": ["Body", "Attachments"], "Face": ["Face"], "Motion": ["Motion"], "Style": ["Appearance", "Effects"], "Presets": ["Generate", "Library", "Export"]}
+var category_buttons: Dictionary = {}
+var active_category := "Body"
+var swatch_grids: Array[GridContainer] = []
+
+# Match the Character Studio's logical-point scaling.
+func _sync_web_ui_scale() -> void:
+	var factor := 1.0
+	if OS.has_feature("web"):
+		factor = float(JavaScriptBridge.eval("window.devicePixelRatio || 1"))
+	elif OS.has_feature("ios"):
+		factor = DisplayServer.screen_get_scale()
+	if factor > 1.0:
+		var window := get_tree().root
+		window.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+		window.content_scale_size = Vector2i.ZERO
+		window.content_scale_factor = factor
+
 
 func _ready() -> void:
 	var env := Environment.new()
@@ -87,6 +104,7 @@ func _ready() -> void:
 	camera.current = true
 	camera.fov = 38
 	_update_camera()
+	_sync_web_ui_scale()
 	_build_ui()
 	get_viewport().size_changed.connect(_on_viewport_size_changed)
 	_on_viewport_size_changed()
@@ -248,7 +266,7 @@ func _build_ui() -> void:
 	
 	# Polished modern theme for studio_panel
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color("141c2bee")
+	panel_style.bg_color = Color("141c2b")
 	panel_style.border_color = Color("384c6c")
 	panel_style.border_width_left = 1
 	panel_style.border_width_top = 2
@@ -295,8 +313,8 @@ func _build_ui() -> void:
 	tools_button.pressed.connect(func():
 		tools_open = not tools_open
 		tools_grid.visible = tools_open
-		nav_grid.visible = not tools_open and not compact_nav
-		page_picker.visible = not tools_open and compact_nav
+		nav_grid.visible = not tools_open
+		page_picker.visible = not tools_open and category_pages[active_category].size() > 1
 		page_stack.visible = not tools_open
 		tools_button.text = "Back" if tools_open else "Tools")
 	for title in ["Undo", "Redo", "Layout", "Preview"]:
@@ -328,25 +346,31 @@ func _build_ui() -> void:
 	
 	nav_grid = GridContainer.new()
 	nav_grid.columns = 3
-	nav_grid.add_theme_constant_override("h_separation", 4)
-	nav_grid.add_theme_constant_override("v_separation", 4)
+	nav_grid.add_theme_constant_override("h_separation", 6)
+	nav_grid.add_theme_constant_override("v_separation", 6)
 	shell.add_child(nav_grid)
 	page_picker = OptionButton.new()
 	shell.add_child(page_picker)
 	page_picker.item_selected.connect(func(i: int): _show_page(page_picker.get_item_text(i)))
+	for category in category_pages:
+		var tab := Button.new()
+		tab.text = category
+		tab.toggle_mode = true
+		tab.button_group = page_buttons
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.clip_text = true
+		var selected_style := StyleBoxFlat.new()
+		selected_style.bg_color = Color("14757c")
+		selected_style.set_corner_radius_all(6)
+		tab.add_theme_stylebox_override("pressed", selected_style)
+		nav_grid.add_child(tab)
+		category_buttons[category] = tab
+		tab.pressed.connect(_select_category.bind(category))
 
 	page_stack = VBoxContainer.new()
 	page_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	shell.add_child(page_stack)
 	for title in ["Body", "Face", "Motion", "Attachments", "Appearance", "Effects", "Generate", "Library", "Export"]:
-		page_picker.add_item(title)
-		var tab := Button.new()
-		tab.text = title
-		tab.toggle_mode = true
-		tab.button_group = page_buttons
-		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tab.clip_text = true
-		nav_grid.add_child(tab)
 
 		var scroll := ScrollContainer.new()
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -354,13 +378,11 @@ func _build_ui() -> void:
 		page_stack.add_child(scroll)
 		var content := VBoxContainer.new()
 		content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		content.add_theme_constant_override("separation", 10)
+		content.add_theme_constant_override("separation", 12)
 		scroll.add_child(content)
 		pages[title] = content
 		scroll.visible = title == "Body"
-		tab.set_pressed_no_signal(title == "Body")
-		tab.pressed.connect(func():
-			_show_page(title))
+	_select_category("Body")
 	var box: VBoxContainer
 	for key in Definition.OPTIONS:
 		box = _page_for(key)
@@ -390,6 +412,7 @@ func _build_ui() -> void:
 		slider.value = design.values[key]
 		box.add_child(slider)
 		controls[key] = slider
+		_bind_slider_value(slider, control_labels[key])
 		slider.value_changed.connect(func(value: float):
 			design.values[key] = value
 			_schedule_refresh())
@@ -416,6 +439,7 @@ func _build_ui() -> void:
 		slider.value = design.values[key]
 		anatomy_group.add_child(slider)
 		controls[key] = slider
+		_bind_slider_value(slider, control_labels[key])
 		slider.value_changed.connect(func(value: float):
 			design.values[key] = value
 			_schedule_refresh())
@@ -445,6 +469,7 @@ func _build_ui() -> void:
 		slider.value = design.values[key]
 		box.add_child(slider)
 		controls[key] = slider
+		_bind_slider_value(slider, control_labels[key])
 		slider.drag_ended.connect(func(_changed: bool):
 			design.values[key] = slider.value
 			_refresh())
@@ -467,6 +492,26 @@ func _build_ui() -> void:
 		picker.custom_minimum_size.y = 52
 		box.add_child(picker)
 		controls[key] = picker
+		var chips := GridContainer.new()
+		chips.columns = 4
+		chips.add_theme_constant_override("h_separation", 8)
+		chips.add_theme_constant_override("v_separation", 8)
+		box.add_child(chips)
+		swatch_grids.append(chips)
+		for shade in [Color("ad2149"), Color("da6b29"), Color("dbac45"), Color("237658"), Color("16888d"), Color("334d8f"), Color("6640a7"), Color("232339")]:
+			var chip := Button.new()
+			chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var style := StyleBoxFlat.new()
+			style.bg_color = shade
+			style.set_corner_radius_all(6)
+			chip.add_theme_stylebox_override("normal", style)
+			chip.add_theme_stylebox_override("hover", style)
+			chip.add_theme_stylebox_override("pressed", style)
+			chips.add_child(chip)
+			chip.pressed.connect(func():
+				picker.color = shade
+				design.values[key] = shade
+				_refresh())
 		picker.color_changed.connect(func(value: Color):
 			design.values[key] = value
 			_refresh())
@@ -644,21 +689,31 @@ func _apply_layout(portrait: bool) -> void:
 		studio_panel.offset_top = 12
 		studio_panel.offset_bottom = -12
 		studio_panel.offset_right = minf(vp_size.x * 0.48, 460.0)
-	var panel_width := vp_size.x - 12.0 if portrait else minf(vp_size.x * 0.48, 460.0) - 24.0
-	heading.text = "Creature Studio" if panel_width >= 340 else "Studio"
+	var panel_width := vp_size.x - 12.0 if portrait else minf(vp_size.x * 0.48, 460.0) - 12.0
+	heading.text = "Creature Studio" if panel_width >= 360 else "Studio"
 	lock_grid.columns = 1 if panel_width < 500 else 2
-	compact_nav = not portrait or panel_width < 340 or vp_size.y < 650
-	nav_grid.visible = not tools_open and not compact_nav
-	page_picker.visible = not tools_open and compact_nav
+	nav_grid.visible = not tools_open
+	page_picker.visible = not tools_open and category_pages[active_category].size() > 1
 	nav_grid.columns = 3
+	for grid in swatch_grids:
+		grid.columns = 4 if portrait else 5
 	_size_menu(studio_panel, portrait)
 	_update_camera()
 	_update_camera.call_deferred()
+
+func _bind_slider_value(slider: HSlider, label: Label) -> void:
+	var title := label.text
+	label.text = "%s   %.2f" % [title, slider.value]
+	slider.value_changed.connect(func(value: float): label.text = "%s   %.2f" % [title, value])
+	label.set_meta("slider_title", title)
 
 func _size_menu(node: Node, portrait: bool) -> void:
 	if node is Label:
 		node.add_theme_font_size_override("font_size", 20 if portrait else 16)
 		node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if node == heading:
+			node.autowrap_mode = TextServer.AUTOWRAP_OFF
+			node.clip_text = true
 	elif node is BaseButton or node is LineEdit or node is SpinBox or node is HSlider:
 		node.custom_minimum_size.y = 56 if portrait else 44
 		node.add_theme_font_size_override("font_size", 20 if portrait else 16)
@@ -666,23 +721,36 @@ func _size_menu(node: Node, portrait: bool) -> void:
 			node.fit_to_longest_item = false
 			node.clip_text = true
 			var popup: PopupMenu = node.get_popup()
-			popup.add_theme_font_size_override("font_size", 21 if portrait else 17)
-			popup.add_theme_constant_override("v_separation", 18 if portrait else 12)
+			popup.add_theme_font_size_override("font_size", 21 if portrait else 16)
+			popup.add_theme_constant_override("v_separation", 18 if portrait else 6)
 		elif node is Button:
 			node.clip_text = true
 		if node is SpinBox:
 			node.get_line_edit().add_theme_font_size_override("font_size", 20 if portrait else 16)
+	if node is HSlider:
+		var track := StyleBoxFlat.new()
+		track.bg_color = Color("536681")
+		track.content_margin_top = 5
+		track.content_margin_bottom = 5
+		node.add_theme_stylebox_override("slider", track)
 	if node is ScrollContainer:
 		node.scroll_deadzone = 12
 		node.get_v_scroll_bar().custom_minimum_size.x = 10
 	for child in node.get_children():
 		_size_menu(child, portrait)
 
+func _select_category(category: String) -> void:
+	active_category = category
+	for name in category_buttons:
+		(category_buttons[name] as Button).set_pressed_no_signal(name == category)
+	page_picker.clear()
+	for title in category_pages[category]:
+		page_picker.add_item(title)
+	page_picker.visible = not tools_open and page_picker.item_count > 1
+	page_picker.select(0)
+	_show_page(page_picker.get_item_text(0))
+
 func _show_page(title: String) -> void:
-	for i in page_picker.item_count:
-		if page_picker.get_item_text(i) == title:
-			page_picker.select(i)
-		(nav_grid.get_child(i) as Button).set_pressed_no_signal(page_picker.get_item_text(i) == title)
 	for name in pages:
 		var content: VBoxContainer = pages[name]
 		content.get_parent().visible = name == title
@@ -703,6 +771,8 @@ func _sync_controls() -> void:
 			control.select(int(design.values[key]))
 		elif control is HSlider:
 			control.set_value_no_signal(float(design.values[key]))
+			if control_labels.has(key) and control_labels[key].has_meta("slider_title"):
+				control_labels[key].text = "%s   %.2f" % [control_labels[key].get_meta("slider_title"), control.value]
 		elif control is ColorPickerButton:
 			control.color = design.values[key]
 	_refresh()
@@ -873,7 +943,7 @@ func _build_attachment_editor(box: VBoxContainer) -> void:
 	_style_control(attachment_picker, 46.0, 16)
 	box.add_child(attachment_picker)
 	attachment_picker.item_selected.connect(func(_i: int): _sync_attachments())
-	var row := HBoxContainer.new()
+	var row := VBoxContainer.new()
 	box.add_child(row)
 	for title in ["Add", "Duplicate", "Remove"]:
 		var button := Button.new()
