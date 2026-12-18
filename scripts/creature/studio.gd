@@ -215,11 +215,11 @@ func _refresh() -> void:
 func _label(box: VBoxContainer, title: String) -> Label:
 	var label := Label.new()
 	label.text = title
-	label.add_theme_font_size_override("font_size", 16)
+	label.add_theme_font_size_override("font_size", 18)
 	box.add_child(label)
 	return label
 
-func _style_control(c: Control, min_h: float = 46.0, font_sz: int = 16) -> void:
+func _style_control(c: Control, min_h: float = 54.0, font_sz: int = 18) -> void:
 	c.custom_minimum_size.y = maxf(c.custom_minimum_size.y, min_h)
 	if font_sz > 0:
 		c.add_theme_font_size_override("font_size", font_sz)
@@ -247,7 +247,7 @@ func _build_ui() -> void:
 		var action := Button.new()
 		action.text = title
 		action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_style_control(action, 44.0, 16)
+		_style_control(action, 52.0, 18)
 		history_row.add_child(action)
 		action.pressed.connect(func():
 			if title == "Preview":
@@ -261,7 +261,7 @@ func _build_ui() -> void:
 	preview_button = Button.new()
 	preview_button.text = "Return to studio"
 	preview_button.position = Vector2(16, 16)
-	_style_control(preview_button, 48.0, 18)
+	_style_control(preview_button, 56.0, 20)
 	layer.add_child(preview_button)
 	preview_button.hide()
 	preview_button.pressed.connect(func():
@@ -283,7 +283,7 @@ func _build_ui() -> void:
 		tab.toggle_mode = true
 		tab.button_group = page_buttons
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_style_control(tab, 48.0, 16)
+		_style_control(tab, 56.0, 18)
 		nav.add_child(tab)
 		var scroll := ScrollContainer.new()
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -305,7 +305,7 @@ func _build_ui() -> void:
 		for title in Definition.OPTIONS[key]:
 			option.add_item(title)
 		option.select(int(design.values[key]))
-		_style_control(option, 46.0, 16)
+		_style_control(option, 54.0, 18)
 		box.add_child(option)
 		controls[key] = option
 		option.item_selected.connect(func(index: int):
@@ -319,7 +319,7 @@ func _build_ui() -> void:
 		box = _page_for(key)
 		control_labels[key] = _label(box, key.capitalize())
 		var slider := HSlider.new()
-		slider.custom_minimum_size.y = 44
+		slider.custom_minimum_size.y = 52
 		slider.min_value = 0.7
 		slider.max_value = 1.35
 		slider.step = 0.025
@@ -333,7 +333,7 @@ func _build_ui() -> void:
 	var anatomy_toggle := Button.new()
 	anatomy_toggle.text = "Organic shaping ▸"
 	anatomy_toggle.toggle_mode = true
-	_style_control(anatomy_toggle, 46.0, 16)
+	_style_control(anatomy_toggle, 52.0, 18)
 	box.add_child(anatomy_toggle)
 	var anatomy_group := VBoxContainer.new()
 	anatomy_group.add_theme_constant_override("separation", 8)
@@ -348,7 +348,7 @@ func _build_ui() -> void:
 		slider.min_value = 0.6
 		slider.max_value = 1.5
 		slider.step = 0.05
-		slider.custom_minimum_size.y = 44
+		slider.custom_minimum_size.y = 52
 		slider.value = design.values[key]
 		anatomy_group.add_child(slider)
 		controls[key] = slider
@@ -363,7 +363,7 @@ func _build_ui() -> void:
 		option.add_item("Inherit")
 		for title in Definition.OPTIONS.surface:
 			option.add_item(title)
-		_style_control(option, 46.0, 16)
+		_style_control(option, 54.0, 18)
 		box.add_child(option)
 		controls[key] = option
 		option.item_selected.connect(func(index: int):
@@ -374,7 +374,7 @@ func _build_ui() -> void:
 		box = pages["Effects"] if key.begins_with("effect_") else pages["Appearance"]
 		control_labels[key] = _label(box, key.capitalize())
 		var slider := HSlider.new()
-		slider.custom_minimum_size.y = 44
+		slider.custom_minimum_size.y = 52
 		slider.min_value = 0.25
 		slider.max_value = 2.0
 		slider.step = 0.05
@@ -389,7 +389,7 @@ func _build_ui() -> void:
 	var effect_mode := OptionButton.new()
 	for label in ["Always", "Combat only", "Off"]:
 		effect_mode.add_item(label)
-	_style_control(effect_mode, 46.0, 16)
+	_style_control(effect_mode, 54.0, 18)
 	box.add_child(effect_mode)
 	controls["effect_mode"] = effect_mode
 	effect_mode.item_selected.connect(func(index: int):
@@ -400,7 +400,7 @@ func _build_ui() -> void:
 		control_labels[key] = _label(box, key.capitalize())
 		var picker := ColorPickerButton.new()
 		picker.color = design.values[key]
-		picker.custom_minimum_size.y = 44
+		picker.custom_minimum_size.y = 52
 		box.add_child(picker)
 		controls[key] = picker
 		picker.color_changed.connect(func(value: Color):
@@ -411,7 +411,7 @@ func _build_ui() -> void:
 	animations = OptionButton.new()
 	for clip in ["Idle", "Walk", "Run", "Jump", "Bite"]:
 		animations.add_item(clip)
-	_style_control(animations, 46.0, 16)
+	_style_control(animations, 54.0, 18)
 	box.add_child(animations)
 	animations.item_selected.connect(func(index: int): creature.play_motion(animations.get_item_text(index)))
 	_label(box, "Animation speed")
@@ -420,7 +420,7 @@ func _build_ui() -> void:
 	playback.max_value = 2.0
 	playback.step = 0.05
 	playback.value = 1.0
-	playback.custom_minimum_size.y = 40
+	playback.custom_minimum_size.y = 48
 	box.add_child(playback)
 	playback.value_changed.connect(func(value: float): creature.playback_speed = value)
 	_label(box, "Drag to orbit • wheel to zoom")
@@ -473,12 +473,12 @@ func _build_ui() -> void:
 	region_picker.add_item("All")
 	for region in Definition.REGIONS:
 		region_picker.add_item(region)
-	_style_control(region_picker, 46.0, 16)
+	_style_control(region_picker, 54.0, 18)
 	box.add_child(region_picker)
 	var lock_toggle := Button.new()
 	lock_toggle.text = "Feature locks ▸"
 	lock_toggle.toggle_mode = true
-	_style_control(lock_toggle, 46.0, 16)
+	_style_control(lock_toggle, 54.0, 18)
 	box.add_child(lock_toggle)
 	var lock_grid := GridContainer.new()
 	lock_grid.columns = 2
@@ -490,7 +490,7 @@ func _build_ui() -> void:
 	for key in design.values:
 		var lock := CheckBox.new()
 		lock.text = str(key).capitalize()
-		_style_control(lock, 40.0, 15)
+		_style_control(lock, 48.0, 16)
 		lock_grid.add_child(lock)
 		lock.toggled.connect(func(enabled: bool):
 			if enabled:
@@ -503,26 +503,26 @@ func _build_ui() -> void:
 	var presets := OptionButton.new()
 	for title in ["Ember fox", "Storm wolf", "Moon cat", "Stone bear", "Forest reptile", "Ember imp", "Aqua slime", "Moon spirit", "Storm bird", "Crystal dragon", "Forest serpent", "Reef swimmer", "Jade beetle", "Bloom guardian"]:
 		presets.add_item(title)
-	_style_control(presets, 46.0, 16)
+	_style_control(presets, 54.0, 18)
 	box.add_child(presets)
 	var apply := Button.new()
 	apply.text = "Apply preset"
-	_style_control(apply, 48.0, 16)
+	_style_control(apply, 54.0, 18)
 	box.add_child(apply)
 	apply.pressed.connect(func():
 		design.apply_preset(presets.selected)
 		_sync_controls())
 	box = pages["Library"]
 	var status := Label.new()
-	status.add_theme_font_size_override("font_size", 16)
+	status.add_theme_font_size_override("font_size", 18)
 	var save := Button.new()
 	save.text = "Save creature"
-	_style_control(save, 48.0, 16)
+	_style_control(save, 54.0, 18)
 	box.add_child(save)
 	save.pressed.connect(func(): status.text = "Save: " + error_string(design.save_design()))
 	var load_button := Button.new()
 	load_button.text = "Load creature"
-	_style_control(load_button, 48.0, 16)
+	_style_control(load_button, 54.0, 18)
 	box.add_child(load_button)
 	load_button.pressed.connect(func():
 		var result := design.load_design()
@@ -562,7 +562,7 @@ func _apply_layout(portrait: bool) -> void:
 	var nav: GridContainer = shell.get_node_or_null("NavGrid") as GridContainer if shell != null else null
 	if portrait:
 		# Bottom-sheet drawer layout: top area of screen displays creature, bottom holds controls
-		var sheet_height := minf(vp_size.y * 0.54, 520.0)
+		var sheet_height := roundf(vp_size.y * 0.48)
 		studio_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		studio_panel.offset_left = 10
 		studio_panel.offset_right = -10
@@ -576,7 +576,7 @@ func _apply_layout(portrait: bool) -> void:
 		studio_panel.offset_left = 12
 		studio_panel.offset_top = 12
 		studio_panel.offset_bottom = -12
-		studio_panel.offset_right = 380
+		studio_panel.offset_right = minf(vp_size.x * 0.45, 420.0)
 		if nav != null:
 			nav.columns = 2
 	_update_camera()
