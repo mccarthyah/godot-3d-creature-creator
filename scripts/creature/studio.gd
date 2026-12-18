@@ -306,7 +306,7 @@ func _build_ui() -> void:
 	
 	var nav_scroll := ScrollContainer.new()
 	nav_scroll.name = "NavScroll"
-	nav_scroll.custom_minimum_size = Vector2(0, 48)
+	nav_scroll.custom_minimum_size = Vector2(0, 52)
 	nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	nav_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	shell.add_child(nav_scroll)
@@ -316,6 +316,26 @@ func _build_ui() -> void:
 	nav.add_theme_constant_override("separation", 8)
 	nav_scroll.add_child(nav)
 	
+	# Native swipe-scrolling gesture handler for the tab bar (mouse and touch)
+	var tab_drag_origin := Vector2.ZERO
+	var tab_is_swiping := false
+	var tab_scroll_start := 0
+	
+	nav_scroll.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				tab_drag_origin = event.global_position
+				tab_scroll_start = nav_scroll.scroll_horizontal
+				tab_is_swiping = false
+			else:
+				tab_is_swiping = false
+		elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			var delta_x: float = event.global_position.x - tab_drag_origin.x
+			if absf(delta_x) > 6.0:
+				tab_is_swiping = true
+			if tab_is_swiping:
+				nav_scroll.scroll_horizontal = clampi(int(tab_scroll_start - delta_x), 0, 2000))
+	
 	page_stack = VBoxContainer.new()
 	page_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	shell.add_child(page_stack)
@@ -324,9 +344,26 @@ func _build_ui() -> void:
 		tab.text = title
 		tab.toggle_mode = true
 		tab.button_group = page_buttons
-		tab.custom_minimum_size = Vector2(96, 44)
-		_style_control(tab, 44.0, 16)
+		tab.custom_minimum_size = Vector2(104, 46)
+		_style_control(tab, 46.0, 16)
 		nav.add_child(tab)
+		
+		# Allow swiping across tab buttons without accidental tab switching
+		var btn_press_pos := Vector2.ZERO
+		tab.gui_input.connect(func(ev: InputEvent):
+			if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+				if ev.pressed:
+					btn_press_pos = ev.global_position
+					tab_drag_origin = ev.global_position
+					tab_scroll_start = nav_scroll.scroll_horizontal
+					tab_is_swiping = false
+			elif ev is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+				var diff_x: float = ev.global_position.x - tab_drag_origin.x
+				if absf(diff_x) > 8.0:
+					tab_is_swiping = true
+				if tab_is_swiping:
+					nav_scroll.scroll_horizontal = clampi(int(tab_scroll_start - diff_x), 0, 2000))
+		
 		var scroll := ScrollContainer.new()
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -338,7 +375,9 @@ func _build_ui() -> void:
 		pages[title] = content
 		scroll.visible = title == "Body"
 		tab.set_pressed_no_signal(title == "Body")
-		tab.pressed.connect(func(): _show_page(title))
+		tab.pressed.connect(func():
+			if not tab_is_swiping:
+				_show_page(title))
 	var box: VBoxContainer
 	for key in Definition.OPTIONS:
 		box = _page_for(key)
