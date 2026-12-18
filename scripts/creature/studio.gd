@@ -304,12 +304,17 @@ func _build_ui() -> void:
 		preview_button.hide()
 		_update_camera())
 	
-	var nav := GridContainer.new()
-	nav.name = "NavGrid"
-	nav.columns = 3
-	nav.add_theme_constant_override("h_separation", 6)
-	nav.add_theme_constant_override("v_separation", 6)
-	shell.add_child(nav)
+	var nav_scroll := ScrollContainer.new()
+	nav_scroll.name = "NavScroll"
+	nav_scroll.custom_minimum_size = Vector2(0, 48)
+	nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	nav_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	shell.add_child(nav_scroll)
+	
+	var nav := HBoxContainer.new()
+	nav.name = "NavHBox"
+	nav.add_theme_constant_override("separation", 8)
+	nav_scroll.add_child(nav)
 	
 	page_stack = VBoxContainer.new()
 	page_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -319,8 +324,8 @@ func _build_ui() -> void:
 		tab.text = title
 		tab.toggle_mode = true
 		tab.button_group = page_buttons
-		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_style_control(tab, 44.0, 15)
+		tab.custom_minimum_size = Vector2(96, 44)
+		_style_control(tab, 44.0, 16)
 		nav.add_child(tab)
 		var scroll := ScrollContainer.new()
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -602,8 +607,6 @@ func _apply_layout(portrait: bool) -> void:
 		return
 	var vp_size: Vector2 = get_viewport().get_visible_rect().size
 	is_portrait = portrait
-	var shell: VBoxContainer = studio_panel.get_child(0) as VBoxContainer
-	var nav: GridContainer = shell.get_node_or_null("NavGrid") as GridContainer if shell != null else null
 	if portrait:
 		# Bottom-sheet drawer layout: top area of screen displays creature viewport, bottom holds controls
 		var sheet_height := roundf(vp_size.y * 0.46)
@@ -612,8 +615,6 @@ func _apply_layout(portrait: bool) -> void:
 		studio_panel.offset_right = -6
 		studio_panel.offset_bottom = -6
 		studio_panel.offset_top = -sheet_height
-		if nav != null:
-			nav.columns = 3
 	else:
 		# Standard side-docked left column layout
 		studio_panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
@@ -621,8 +622,6 @@ func _apply_layout(portrait: bool) -> void:
 		studio_panel.offset_top = 12
 		studio_panel.offset_bottom = -12
 		studio_panel.offset_right = minf(vp_size.x * 0.45, 420.0)
-		if nav != null:
-			nav.columns = 3
 	_update_camera()
 
 func _show_page(title: String) -> void:
