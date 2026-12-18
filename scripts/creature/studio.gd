@@ -237,24 +237,52 @@ func _build_ui() -> void:
 	var panel := PanelContainer.new()
 	studio_panel = panel
 	layer.add_child(panel)
+	
+	# Polished modern theme for studio_panel
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color("141c2bee")
+	panel_style.border_color = Color("384c6c")
+	panel_style.border_width_left = 1
+	panel_style.border_width_top = 2
+	panel_style.border_width_right = 1
+	panel_style.border_width_bottom = 1
+	panel_style.corner_radius_top_left = 16
+	panel_style.corner_radius_top_right = 16
+	panel_style.corner_radius_bottom_left = 12
+	panel_style.corner_radius_bottom_right = 12
+	panel_style.content_margin_left = 12
+	panel_style.content_margin_right = 12
+	panel_style.content_margin_top = 10
+	panel_style.content_margin_bottom = 10
+	panel.add_theme_stylebox_override("panel", panel_style)
+	
 	panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	panel.offset_left = 12
 	panel.offset_top = 12
 	panel.offset_bottom = -12
 	panel.offset_right = 380
 	var shell := VBoxContainer.new()
-	shell.add_theme_constant_override("separation", 10)
+	shell.add_theme_constant_override("separation", 8)
 	panel.add_child(shell)
-	var heading := _label(shell, "CREATURE STUDIO")
-	heading.add_theme_font_size_override("font_size", 24)
-	var history_row := HBoxContainer.new()
-	shell.add_child(history_row)
+	
+	# Compact header bar: title on the left, quick actions on the right
+	var header_bar := HBoxContainer.new()
+	header_bar.alignment = BoxContainer.ALIGNMENT_BEGIN
+	shell.add_child(header_bar)
+	
+	var heading := Label.new()
+	heading.text = "CREATURE STUDIO"
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_theme_font_size_override("font_size", 20)
+	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	header_bar.add_child(heading)
+	
 	for title in ["Undo", "Redo", "Layout", "Preview"]:
 		var action := Button.new()
 		action.text = title
-		action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_style_control(action, 52.0, 18)
-		history_row.add_child(action)
+		_style_control(action, 42.0, 15)
+		action.custom_minimum_size.x = 64
+		header_bar.add_child(action)
 		action.pressed.connect(func():
 			if title == "Preview":
 				studio_panel.hide()
@@ -264,6 +292,7 @@ func _build_ui() -> void:
 				_toggle_portrait_layout()
 			else:
 				_restore_history(title == "Redo"))
+	
 	preview_button = Button.new()
 	preview_button.text = "Return to studio"
 	preview_button.position = Vector2(16, 16)
@@ -274,12 +303,14 @@ func _build_ui() -> void:
 		studio_panel.show()
 		preview_button.hide()
 		_update_camera())
+	
 	var nav := GridContainer.new()
 	nav.name = "NavGrid"
-	nav.columns = 2
+	nav.columns = 3
 	nav.add_theme_constant_override("h_separation", 6)
 	nav.add_theme_constant_override("v_separation", 6)
 	shell.add_child(nav)
+	
 	page_stack = VBoxContainer.new()
 	page_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	shell.add_child(page_stack)
@@ -289,7 +320,7 @@ func _build_ui() -> void:
 		tab.toggle_mode = true
 		tab.button_group = page_buttons
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_style_control(tab, 48.0, 16)
+		_style_control(tab, 44.0, 15)
 		nav.add_child(tab)
 		var scroll := ScrollContainer.new()
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -575,11 +606,11 @@ func _apply_layout(portrait: bool) -> void:
 	var nav: GridContainer = shell.get_node_or_null("NavGrid") as GridContainer if shell != null else null
 	if portrait:
 		# Bottom-sheet drawer layout: top area of screen displays creature viewport, bottom holds controls
-		var sheet_height := roundf(vp_size.y * 0.50)
+		var sheet_height := roundf(vp_size.y * 0.46)
 		studio_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		studio_panel.offset_left = 8
-		studio_panel.offset_right = -8
-		studio_panel.offset_bottom = -8
+		studio_panel.offset_left = 6
+		studio_panel.offset_right = -6
+		studio_panel.offset_bottom = -6
 		studio_panel.offset_top = -sheet_height
 		if nav != null:
 			nav.columns = 3
@@ -591,7 +622,7 @@ func _apply_layout(portrait: bool) -> void:
 		studio_panel.offset_bottom = -12
 		studio_panel.offset_right = minf(vp_size.x * 0.45, 420.0)
 		if nav != null:
-			nav.columns = 2
+			nav.columns = 3
 	_update_camera()
 
 func _show_page(title: String) -> void:
