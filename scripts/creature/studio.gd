@@ -43,6 +43,14 @@ var studio_panel: PanelContainer
 var preview_button: Button
 var is_portrait := false
 var layer_root: CanvasLayer
+var tools_grid: GridContainer
+var nav_grid: GridContainer
+var lock_grid: GridContainer
+var heading: Label
+var tools_button: Button
+var tools_open := false
+var page_picker: OptionButton
+var compact_nav := false
 
 func _ready() -> void:
 	var env := Environment.new()
@@ -270,19 +278,33 @@ func _build_ui() -> void:
 	header_bar.alignment = BoxContainer.ALIGNMENT_BEGIN
 	shell.add_child(header_bar)
 	
-	var heading := Label.new()
-	heading.text = "CREATURE STUDIO"
+	heading = Label.new()
+	heading.text = "Creature Studio"
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_theme_font_size_override("font_size", 20)
 	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	header_bar.add_child(heading)
 	
+	tools_button = Button.new()
+	tools_button.text = "Tools"
+	header_bar.add_child(tools_button)
+	tools_grid = GridContainer.new()
+	tools_grid.columns = 2
+	shell.add_child(tools_grid)
+	tools_grid.hide()
+	tools_button.pressed.connect(func():
+		tools_open = not tools_open
+		tools_grid.visible = tools_open
+		nav_grid.visible = not tools_open and not compact_nav
+		page_picker.visible = not tools_open and compact_nav
+		page_stack.visible = not tools_open
+		tools_button.text = "Back" if tools_open else "Tools")
 	for title in ["Undo", "Redo", "Layout", "Preview"]:
 		var action := Button.new()
 		action.text = title
 		_style_control(action, 42.0, 15)
-		action.custom_minimum_size.x = 64
-		header_bar.add_child(action)
+		action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tools_grid.add_child(action)
 		action.pressed.connect(func():
 			if title == "Preview":
 				studio_panel.hide()
@@ -304,66 +326,28 @@ func _build_ui() -> void:
 		preview_button.hide()
 		_update_camera())
 	
-	var nav_scroll := ScrollContainer.new()
-	nav_scroll.name = "NavScroll"
-	nav_scroll.custom_minimum_size = Vector2(0, 52)
-	nav_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	nav_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	shell.add_child(nav_scroll)
-	
-	var nav := HBoxContainer.new()
-	nav.name = "NavHBox"
-	nav.add_theme_constant_override("separation", 8)
-	nav_scroll.add_child(nav)
-	
-	# Native swipe-scrolling gesture handler for the tab bar (mouse and touch)
-	var tab_drag_origin := Vector2.ZERO
-	var tab_is_swiping := false
-	var tab_scroll_start := 0
-	
-	nav_scroll.gui_input.connect(func(event: InputEvent):
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-			if event.pressed:
-				tab_drag_origin = event.global_position
-				tab_scroll_start = nav_scroll.scroll_horizontal
-				tab_is_swiping = false
-			else:
-				tab_is_swiping = false
-		elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-			var delta_x: float = event.global_position.x - tab_drag_origin.x
-			if absf(delta_x) > 6.0:
-				tab_is_swiping = true
-			if tab_is_swiping:
-				nav_scroll.scroll_horizontal = clampi(int(tab_scroll_start - delta_x), 0, 2000))
-	
+	nav_grid = GridContainer.new()
+	nav_grid.columns = 3
+	nav_grid.add_theme_constant_override("h_separation", 4)
+	nav_grid.add_theme_constant_override("v_separation", 4)
+	shell.add_child(nav_grid)
+	page_picker = OptionButton.new()
+	shell.add_child(page_picker)
+	page_picker.item_selected.connect(func(i: int): _show_page(page_picker.get_item_text(i)))
+
 	page_stack = VBoxContainer.new()
 	page_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	shell.add_child(page_stack)
 	for title in ["Body", "Face", "Motion", "Attachments", "Appearance", "Effects", "Generate", "Library", "Export"]:
+		page_picker.add_item(title)
 		var tab := Button.new()
 		tab.text = title
 		tab.toggle_mode = true
 		tab.button_group = page_buttons
-		tab.custom_minimum_size = Vector2(104, 46)
-		_style_control(tab, 46.0, 16)
-		nav.add_child(tab)
-		
-		# Allow swiping across tab buttons without accidental tab switching
-		var btn_press_pos := Vector2.ZERO
-		tab.gui_input.connect(func(ev: InputEvent):
-			if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
-				if ev.pressed:
-					btn_press_pos = ev.global_position
-					tab_drag_origin = ev.global_position
-					tab_scroll_start = nav_scroll.scroll_horizontal
-					tab_is_swiping = false
-			elif ev is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-				var diff_x: float = ev.global_position.x - tab_drag_origin.x
-				if absf(diff_x) > 8.0:
-					tab_is_swiping = true
-				if tab_is_swiping:
-					nav_scroll.scroll_horizontal = clampi(int(tab_scroll_start - diff_x), 0, 2000))
-		
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.clip_text = true
+		nav_grid.add_child(tab)
+
 		var scroll := ScrollContainer.new()
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -376,8 +360,7 @@ func _build_ui() -> void:
 		scroll.visible = title == "Body"
 		tab.set_pressed_no_signal(title == "Body")
 		tab.pressed.connect(func():
-			if not tab_is_swiping:
-				_show_page(title))
+			_show_page(title))
 	var box: VBoxContainer
 	for key in Definition.OPTIONS:
 		box = _page_for(key)
@@ -568,7 +551,7 @@ func _build_ui() -> void:
 	lock_toggle.toggle_mode = true
 	_style_control(lock_toggle, 54.0, 18)
 	box.add_child(lock_toggle)
-	var lock_grid := GridContainer.new()
+	lock_grid = GridContainer.new()
 	lock_grid.columns = 2
 	lock_grid.hide()
 	box.add_child(lock_grid)
@@ -648,7 +631,7 @@ func _apply_layout(portrait: bool) -> void:
 	is_portrait = portrait
 	if portrait:
 		# Bottom-sheet drawer layout: top area of screen displays creature viewport, bottom holds controls
-		var sheet_height := roundf(vp_size.y * 0.46)
+		var sheet_height := roundf(vp_size.y * 0.66)
 		studio_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		studio_panel.offset_left = 6
 		studio_panel.offset_right = -6
@@ -660,10 +643,46 @@ func _apply_layout(portrait: bool) -> void:
 		studio_panel.offset_left = 12
 		studio_panel.offset_top = 12
 		studio_panel.offset_bottom = -12
-		studio_panel.offset_right = minf(vp_size.x * 0.45, 420.0)
+		studio_panel.offset_right = minf(vp_size.x * 0.48, 460.0)
+	var panel_width := vp_size.x - 12.0 if portrait else minf(vp_size.x * 0.48, 460.0) - 24.0
+	heading.text = "Creature Studio" if panel_width >= 340 else "Studio"
+	lock_grid.columns = 1 if panel_width < 500 else 2
+	compact_nav = not portrait or panel_width < 340 or vp_size.y < 650
+	nav_grid.visible = not tools_open and not compact_nav
+	page_picker.visible = not tools_open and compact_nav
+	nav_grid.columns = 3
+	_size_menu(studio_panel, portrait)
 	_update_camera()
+	_update_camera.call_deferred()
+
+func _size_menu(node: Node, portrait: bool) -> void:
+	if node is Label:
+		node.add_theme_font_size_override("font_size", 20 if portrait else 16)
+		node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	elif node is BaseButton or node is LineEdit or node is SpinBox or node is HSlider:
+		node.custom_minimum_size.y = 56 if portrait else 44
+		node.add_theme_font_size_override("font_size", 20 if portrait else 16)
+		if node is OptionButton:
+			node.fit_to_longest_item = false
+			node.clip_text = true
+			var popup: PopupMenu = node.get_popup()
+			popup.add_theme_font_size_override("font_size", 21 if portrait else 17)
+			popup.add_theme_constant_override("v_separation", 18 if portrait else 12)
+		elif node is Button:
+			node.clip_text = true
+		if node is SpinBox:
+			node.get_line_edit().add_theme_font_size_override("font_size", 20 if portrait else 16)
+	if node is ScrollContainer:
+		node.scroll_deadzone = 12
+		node.get_v_scroll_bar().custom_minimum_size.x = 10
+	for child in node.get_children():
+		_size_menu(child, portrait)
 
 func _show_page(title: String) -> void:
+	for i in page_picker.item_count:
+		if page_picker.get_item_text(i) == title:
+			page_picker.select(i)
+		(nav_grid.get_child(i) as Button).set_pressed_no_signal(page_picker.get_item_text(i) == title)
 	for name in pages:
 		var content: VBoxContainer = pages[name]
 		content.get_parent().visible = name == title
