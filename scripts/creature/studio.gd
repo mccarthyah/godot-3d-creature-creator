@@ -119,7 +119,7 @@ var rebuild_ticket := 0
 func _schedule_refresh() -> void:
 	rebuild_ticket += 1
 	var ticket := rebuild_ticket
-	await get_tree().create_timer(0.16).timeout
+	await get_tree().process_frame
 	if ticket == rebuild_ticket:
 		_refresh()
 
