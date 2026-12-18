@@ -18,12 +18,15 @@ config/features=PackedStringArray("4.7")
 
 [display]
 
-window/size/viewport_width=640
-window/size/viewport_height=960
+window/size/viewport_width=1280
+window/size/viewport_height=800
 window/size/mode=0
-window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
+window/stretch/mode="disabled"
 window/handheld/orientation=6
+
+[input_devices]
+
+pointing/emulate_mouse_from_touch=true
 
 [rendering]
 
