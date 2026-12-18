@@ -87,18 +87,24 @@ func _ready() -> void:
 
 func _update_camera() -> void:
 	var target := Vector3(0, 0.85, 0)
-	if is_portrait and (studio_panel == null or studio_panel.visible):
-		target.y = 0.50
 	camera.position = target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * distance
 	camera.look_at(target)
 	if studio_panel != null and not studio_panel.visible:
 		camera.h_offset = 0.0
 		camera.v_offset = 0.0
 	elif is_portrait:
+		var half_h := distance * tan(deg_to_rad(camera.fov * 0.5))
+		var vp_size: Vector2 = get_viewport().get_visible_rect().size
+		var panel_fraction: float = (studio_panel.size.y / vp_size.y) if studio_panel != null and vp_size.y > 0 else 0.48
 		camera.h_offset = 0.0
-		camera.v_offset = 0.35
+		# Negative v_offset lowers the camera relative to target, shifting the creature up into the top open viewport
+		camera.v_offset = -panel_fraction * half_h
 	else:
-		camera.h_offset = -0.65
+		var half_h := distance * tan(deg_to_rad(camera.fov * 0.5))
+		var vp_size: Vector2 = get_viewport().get_visible_rect().size
+		var half_w: float = half_h * (vp_size.x / vp_size.y) if vp_size.y > 0 else half_h
+		var panel_fraction: float = (studio_panel.size.x / vp_size.x) if studio_panel != null and vp_size.x > 0 else 0.32
+		camera.h_offset = -panel_fraction * half_w
 		camera.v_offset = 0.0
 
 func _unhandled_input(event: InputEvent) -> void:
