@@ -41,6 +41,8 @@ var attachment_sync := false
 var studio_env: Environment
 var studio_panel: PanelContainer
 var preview_button: Button
+var is_portrait := false
+var layer_root: CanvasLayer
 
 func _ready() -> void:
 	var env := Environment.new()
@@ -78,14 +80,26 @@ func _ready() -> void:
 	camera.fov = 38
 	_update_camera()
 	_build_ui()
+	get_viewport().size_changed.connect(_on_viewport_size_changed)
+	_on_viewport_size_changed()
 	creature.returned_to_base.connect(_select_motion_label)
 	_refresh()
 
 func _update_camera() -> void:
 	var target := Vector3(0, 0.85, 0)
+	if is_portrait and (studio_panel == null or studio_panel.visible):
+		target.y = 0.50
 	camera.position = target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * distance
 	camera.look_at(target)
-	camera.h_offset = 0.0 if studio_panel != null and not studio_panel.visible else -0.65
+	if studio_panel != null and not studio_panel.visible:
+		camera.h_offset = 0.0
+		camera.v_offset = 0.0
+	elif is_portrait:
+		camera.h_offset = 0.0
+		camera.v_offset = 0.35
+	else:
+		camera.h_offset = -0.65
+		camera.v_offset = 0.0
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
@@ -206,6 +220,7 @@ func _label(box: VBoxContainer, title: String) -> Label:
 
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
+	layer_root = layer
 	add_child(layer)
 	var panel := PanelContainer.new()
 	studio_panel = panel
@@ -231,7 +246,7 @@ func _build_ui() -> void:
 			if title == "Preview":
 				studio_panel.hide()
 				preview_button.show()
-				camera.h_offset = 0.0
+				_update_camera()
 			else:
 				_restore_history(title == "Redo"))
 	preview_button = Button.new()
@@ -244,6 +259,7 @@ func _build_ui() -> void:
 		preview_button.hide()
 		_update_camera())
 	var nav := GridContainer.new()
+	nav.name = "NavGrid"
 	nav.columns = 2
 	shell.add_child(nav)
 	page_stack = VBoxContainer.new()
@@ -489,6 +505,35 @@ func _build_ui() -> void:
 	_build_export(pages["Export"])
 	_build_attachment_editor(pages["Attachments"])
 	_build_studio_tools(pages["Library"])
+
+func _on_viewport_size_changed() -> void:
+	if studio_panel == null:
+		return
+	var vp_size: Vector2 = get_viewport().get_visible_rect().size
+	var portrait := vp_size.y > vp_size.x
+	is_portrait = portrait
+	var shell: VBoxContainer = studio_panel.get_child(0) as VBoxContainer
+	var nav: GridContainer = shell.get_node_or_null("NavGrid") as GridContainer if shell != null else null
+	if portrait:
+		# Bottom-sheet drawer layout: top 46% of screen displays creature, bottom 54% holds controls
+		var sheet_height := roundf(vp_size.y * 0.54)
+		studio_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		studio_panel.offset_left = 10
+		studio_panel.offset_right = -10
+		studio_panel.offset_bottom = -10
+		studio_panel.offset_top = -sheet_height
+		if nav != null:
+			nav.columns = 4
+	else:
+		# Standard side-docked left column layout
+		studio_panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+		studio_panel.offset_left = 12
+		studio_panel.offset_top = 12
+		studio_panel.offset_bottom = -12
+		studio_panel.offset_right = 320
+		if nav != null:
+			nav.columns = 2
+	_update_camera()
 
 func _show_page(title: String) -> void:
 	for name in pages:
