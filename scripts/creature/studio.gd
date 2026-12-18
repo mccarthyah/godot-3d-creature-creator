@@ -12,7 +12,7 @@ var page_buttons: ButtonGroup = ButtonGroup.new()
 var page_stack: VBoxContainer
 var yaw := 0.65
 var pitch := 0.22
-var distance := 5.8
+var distance := 7.2
 var dragging := false
 var seed_box: SpinBox
 var animations: OptionButton
@@ -662,10 +662,15 @@ func _toggle_portrait_layout() -> void:
 func _on_viewport_size_changed() -> void:
 	if studio_panel == null:
 		return
+	var vp_size: Vector2 = get_viewport().get_visible_rect().size
+	# On desktop / non-handheld windowed platforms, always use desktop side layout (no forced portrait)
+	var is_desktop := OS.has_feature("windows") or OS.has_feature("linux") or OS.has_feature("macos")
+	if is_desktop and not OS.has_feature("web"):
+		_apply_layout(false)
+		return
 	if manual_layout_override:
 		_apply_layout(force_portrait)
 		return
-	var vp_size: Vector2 = get_viewport().get_visible_rect().size
 	var portrait := vp_size.y > vp_size.x
 	_apply_layout(portrait)
 
@@ -676,7 +681,7 @@ func _apply_layout(portrait: bool) -> void:
 	is_portrait = portrait
 	if portrait:
 		# Bottom-sheet drawer layout: top area of screen displays creature viewport, bottom holds controls
-		var sheet_height := roundf(vp_size.y * 0.66)
+		var sheet_height := roundf(vp_size.y * 0.48)
 		studio_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		studio_panel.offset_left = 6
 		studio_panel.offset_right = -6
@@ -688,7 +693,7 @@ func _apply_layout(portrait: bool) -> void:
 		studio_panel.offset_left = 12
 		studio_panel.offset_top = 12
 		studio_panel.offset_bottom = -12
-		studio_panel.offset_right = minf(vp_size.x * 0.48, 460.0)
+		studio_panel.offset_right = minf(vp_size.x * 0.42, 420.0)
 	var panel_width := vp_size.x - 12.0 if portrait else minf(vp_size.x * 0.48, 460.0) - 12.0
 	heading.text = "Creature Studio" if panel_width >= 360 else "Studio"
 	lock_grid.columns = 1 if panel_width < 500 else 2
@@ -709,33 +714,34 @@ func _bind_slider_value(slider: HSlider, label: Label) -> void:
 
 func _size_menu(node: Node, portrait: bool) -> void:
 	if node is Label:
-		node.add_theme_font_size_override("font_size", 20 if portrait else 16)
+		node.add_theme_font_size_override("font_size", 16 if portrait else 15)
 		node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if node == heading:
 			node.autowrap_mode = TextServer.AUTOWRAP_OFF
 			node.clip_text = true
 	elif node is BaseButton or node is LineEdit or node is SpinBox or node is HSlider:
-		node.custom_minimum_size.y = 56 if portrait else 44
-		node.add_theme_font_size_override("font_size", 20 if portrait else 16)
+		# Scaled 25% smaller vertically (from 56 down to 42) for comfortable, compact ergonomics
+		node.custom_minimum_size.y = 42 if portrait else 40
+		node.add_theme_font_size_override("font_size", 15 if portrait else 14)
 		if node is OptionButton:
 			node.fit_to_longest_item = false
 			node.clip_text = true
 			var popup: PopupMenu = node.get_popup()
-			popup.add_theme_font_size_override("font_size", 21 if portrait else 16)
-			popup.add_theme_constant_override("v_separation", 18 if portrait else 6)
+			popup.add_theme_font_size_override("font_size", 16 if portrait else 15)
+			popup.add_theme_constant_override("v_separation", 8 if portrait else 6)
 		elif node is Button:
 			node.clip_text = true
 		if node is SpinBox:
-			node.get_line_edit().add_theme_font_size_override("font_size", 20 if portrait else 16)
+			node.get_line_edit().add_theme_font_size_override("font_size", 15 if portrait else 14)
 	if node is HSlider:
 		var track := StyleBoxFlat.new()
 		track.bg_color = Color("536681")
-		track.content_margin_top = 5
-		track.content_margin_bottom = 5
+		track.content_margin_top = 4
+		track.content_margin_bottom = 4
 		node.add_theme_stylebox_override("slider", track)
 	if node is ScrollContainer:
 		node.scroll_deadzone = 12
-		node.get_v_scroll_bar().custom_minimum_size.x = 10
+		node.get_v_scroll_bar().custom_minimum_size.x = 8
 	for child in node.get_children():
 		_size_menu(child, portrait)
 
