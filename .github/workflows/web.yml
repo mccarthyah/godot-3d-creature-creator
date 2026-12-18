@@ -7,7 +7,7 @@ name: Web demo
 on:
   push:
     branches:
-      - arena/a5d7fe1b-godot-3d-creature-creator
+      - arena/50a9ecb8-godot-3d-creature-creator
       - main
   workflow_dispatch:
 
