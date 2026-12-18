@@ -7,7 +7,7 @@ name: Web demo
 on:
   push:
     branches:
-      - arena/13658e22-godot-3d-creature-creator
+      - arena/271c1bf7-godot-3d-creature-creator
       - main
   workflow_dispatch:
 
@@ -49,6 +49,41 @@ jobs:
           mkdir -p build/web
           set -o pipefail
           /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --export-release "Web" 2>&1 | tee build/export.log
+
+      - name: Inject Cache Busting and Refresh Logic
+        run: |
+          BUILD_TIME=$(date +%s)
+          echo "Busting cache with build timestamp: $BUILD_TIME"
+          python3 -c "
+          with open('build/web/index.html', 'r', encoding='utf-8') as f:
+              html = f.read()
+
+          # Replace resource references with cache-busting query strings
+          html = html.replace('index.pck', f'index.pck?v=$BUILD_TIME')
+          html = html.replace('index.wasm', f'index.wasm?v=$BUILD_TIME')
+          html = html.replace('index.js', f'index.js?v=$BUILD_TIME')
+
+          # Inject cache-clearing script at the top of head
+          refresh_script = '''
+          <script>
+            // Ensure phone browsers load fresh assets and clear stale service workers/caches
+            if ('serviceWorker' in navigator) {
+              navigator.serviceWorker.getRegistrations().then(function(regs) {
+                for (let reg of regs) { reg.unregister(); }
+              });
+            }
+            if ('caches' in window) {
+              caches.keys().then(function(keys) {
+                for (let k of keys) { caches.delete(k); }
+              });
+            }
+          </script>
+          '''
+          html = html.replace('<head>', '<head>' + refresh_script)
+
+          with open('build/web/index.html', 'w', encoding='utf-8') as f:
+              f.write(html)
+          "
 
       # A web export can report success and still be wrong. The exporter writes
       # the project PCK and then copies every template entry over the output
