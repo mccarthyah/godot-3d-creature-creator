@@ -237,7 +237,7 @@ func _build_ui() -> void:
 	heading.add_theme_font_size_override("font_size", 22)
 	var history_row := HBoxContainer.new()
 	shell.add_child(history_row)
-	for title in ["Undo", "Redo", "Preview"]:
+	for title in ["Undo", "Redo", "Layout", "Preview"]:
 		var action := Button.new()
 		action.text = title
 		action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -247,6 +247,8 @@ func _build_ui() -> void:
 				studio_panel.hide()
 				preview_button.show()
 				_update_camera()
+			elif title == "Layout":
+				_toggle_portrait_layout()
 			else:
 				_restore_history(title == "Redo"))
 	preview_button = Button.new()
@@ -506,18 +508,35 @@ func _build_ui() -> void:
 	_build_attachment_editor(pages["Attachments"])
 	_build_studio_tools(pages["Library"])
 
+var force_portrait := false
+var manual_layout_override := false
+
+func _toggle_portrait_layout() -> void:
+	manual_layout_override = true
+	force_portrait = not is_portrait
+	_apply_layout(force_portrait)
+
 func _on_viewport_size_changed() -> void:
 	if studio_panel == null:
 		return
+	if manual_layout_override:
+		_apply_layout(force_portrait)
+		return
 	var vp_size: Vector2 = get_viewport().get_visible_rect().size
 	var portrait := vp_size.y > vp_size.x
+	_apply_layout(portrait)
+
+func _apply_layout(portrait: bool) -> void:
+	if studio_panel == null:
+		return
+	var vp_size: Vector2 = get_viewport().get_visible_rect().size
 	is_portrait = portrait
 	var shell: VBoxContainer = studio_panel.get_child(0) as VBoxContainer
 	var nav: GridContainer = shell.get_node_or_null("NavGrid") as GridContainer if shell != null else null
 	if portrait:
-		# Bottom-sheet drawer layout: top 46% of screen displays creature, bottom 54% holds controls
-		var sheet_height := roundf(vp_size.y * 0.54)
-		studio_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		# Bottom-sheet drawer layout: top area of screen displays creature, bottom holds controls
+		var sheet_height := minf(vp_size.y * 0.52, 440.0)
+		studio_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		studio_panel.offset_left = 10
 		studio_panel.offset_right = -10
 		studio_panel.offset_bottom = -10
