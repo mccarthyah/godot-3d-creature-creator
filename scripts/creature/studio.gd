@@ -283,13 +283,13 @@ func _build_ui() -> void:
 	page_stack = VBoxContainer.new()
 	page_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	shell.add_child(page_stack)
-	for title in ["Body", "Face", "Attachments", "Appearance", "Effects", "Generate", "Library", "Export"]:
+	for title in ["Body", "Face", "Motion", "Attachments", "Appearance", "Effects", "Generate", "Library", "Export"]:
 		var tab := Button.new()
 		tab.text = title
 		tab.toggle_mode = true
 		tab.button_group = page_buttons
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_style_control(tab, 56.0, 18)
+		_style_control(tab, 48.0, 16)
 		nav.add_child(tab)
 		var scroll := ScrollContainer.new()
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -412,15 +412,15 @@ func _build_ui() -> void:
 		picker.color_changed.connect(func(value: Color):
 			design.values[key] = value
 			_refresh())
-	box = shell
-	_label(box, "Animation preview")
+	box = pages["Motion"]
+	_label(box, "Animation clip")
 	animations = OptionButton.new()
 	for clip in ["Idle", "Walk", "Run", "Jump", "Bite"]:
 		animations.add_item(clip)
 	_style_control(animations, 54.0, 18)
 	box.add_child(animations)
 	animations.item_selected.connect(func(index: int): creature.play_motion(animations.get_item_text(index)))
-	_label(box, "Animation speed")
+	_label(box, "Playback speed")
 	var playback := HSlider.new()
 	playback.min_value = 0.25
 	playback.max_value = 2.0
@@ -429,7 +429,14 @@ func _build_ui() -> void:
 	playback.custom_minimum_size.y = 48
 	box.add_child(playback)
 	playback.value_changed.connect(func(value: float): creature.playback_speed = value)
-	_label(box, "Drag to orbit • wheel to zoom")
+	var stop_btn := Button.new()
+	stop_btn.text = "Return to Idle"
+	_style_control(stop_btn, 48.0, 16)
+	box.add_child(stop_btn)
+	stop_btn.pressed.connect(func():
+		creature.play_motion("Idle")
+		_select_motion_label("Idle"))
+	_label(box, "Studio camera tip: drag on upper screen to orbit, wheel or pinch to zoom")
 	box = pages["Generate"]
 	_label(box, "Random seed")
 
@@ -567,15 +574,15 @@ func _apply_layout(portrait: bool) -> void:
 	var shell: VBoxContainer = studio_panel.get_child(0) as VBoxContainer
 	var nav: GridContainer = shell.get_node_or_null("NavGrid") as GridContainer if shell != null else null
 	if portrait:
-		# Bottom-sheet drawer layout: top area of screen displays creature, bottom holds controls
-		var sheet_height := roundf(vp_size.y * 0.48)
+		# Bottom-sheet drawer layout: top area of screen displays creature viewport, bottom holds controls
+		var sheet_height := roundf(vp_size.y * 0.50)
 		studio_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		studio_panel.offset_left = 10
-		studio_panel.offset_right = -10
-		studio_panel.offset_bottom = -10
+		studio_panel.offset_left = 8
+		studio_panel.offset_right = -8
+		studio_panel.offset_bottom = -8
 		studio_panel.offset_top = -sheet_height
 		if nav != null:
-			nav.columns = 4
+			nav.columns = 3
 	else:
 		# Standard side-docked left column layout
 		studio_panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
