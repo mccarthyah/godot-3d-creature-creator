@@ -12,6 +12,7 @@ config_version=5
 
 config/name="Godot Creature Creator"
 config/description="A procedural 3D creature creator built with Godot 4."
+config/icon="res://icon.png"
 run/main_scene="res://scenes/creature_studio.tscn"
 config/features=PackedStringArray("4.7")
 
