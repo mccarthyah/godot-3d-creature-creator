@@ -215,8 +215,14 @@ func _refresh() -> void:
 func _label(box: VBoxContainer, title: String) -> Label:
 	var label := Label.new()
 	label.text = title
+	label.add_theme_font_size_override("font_size", 16)
 	box.add_child(label)
 	return label
+
+func _style_control(c: Control, min_h: float = 46.0, font_sz: int = 16) -> void:
+	c.custom_minimum_size.y = maxf(c.custom_minimum_size.y, min_h)
+	if font_sz > 0:
+		c.add_theme_font_size_override("font_size", font_sz)
 
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
@@ -229,18 +235,19 @@ func _build_ui() -> void:
 	panel.offset_left = 12
 	panel.offset_top = 12
 	panel.offset_bottom = -12
-	panel.offset_right = 320
+	panel.offset_right = 380
 	var shell := VBoxContainer.new()
-	shell.add_theme_constant_override("separation", 8)
+	shell.add_theme_constant_override("separation", 10)
 	panel.add_child(shell)
 	var heading := _label(shell, "CREATURE STUDIO")
-	heading.add_theme_font_size_override("font_size", 22)
+	heading.add_theme_font_size_override("font_size", 24)
 	var history_row := HBoxContainer.new()
 	shell.add_child(history_row)
 	for title in ["Undo", "Redo", "Layout", "Preview"]:
 		var action := Button.new()
 		action.text = title
 		action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_style_control(action, 44.0, 16)
 		history_row.add_child(action)
 		action.pressed.connect(func():
 			if title == "Preview":
@@ -253,7 +260,8 @@ func _build_ui() -> void:
 				_restore_history(title == "Redo"))
 	preview_button = Button.new()
 	preview_button.text = "Return to studio"
-	preview_button.position = Vector2(12, 12)
+	preview_button.position = Vector2(16, 16)
+	_style_control(preview_button, 48.0, 18)
 	layer.add_child(preview_button)
 	preview_button.hide()
 	preview_button.pressed.connect(func():
@@ -263,6 +271,8 @@ func _build_ui() -> void:
 	var nav := GridContainer.new()
 	nav.name = "NavGrid"
 	nav.columns = 2
+	nav.add_theme_constant_override("h_separation", 6)
+	nav.add_theme_constant_override("v_separation", 6)
 	shell.add_child(nav)
 	page_stack = VBoxContainer.new()
 	page_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -273,6 +283,7 @@ func _build_ui() -> void:
 		tab.toggle_mode = true
 		tab.button_group = page_buttons
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_style_control(tab, 48.0, 16)
 		nav.add_child(tab)
 		var scroll := ScrollContainer.new()
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -280,7 +291,7 @@ func _build_ui() -> void:
 		page_stack.add_child(scroll)
 		var content := VBoxContainer.new()
 		content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		content.add_theme_constant_override("separation", 6)
+		content.add_theme_constant_override("separation", 10)
 		scroll.add_child(content)
 		pages[title] = content
 		scroll.visible = title == "Body"
@@ -294,6 +305,7 @@ func _build_ui() -> void:
 		for title in Definition.OPTIONS[key]:
 			option.add_item(title)
 		option.select(int(design.values[key]))
+		_style_control(option, 46.0, 16)
 		box.add_child(option)
 		controls[key] = option
 		option.item_selected.connect(func(index: int):
@@ -307,7 +319,7 @@ func _build_ui() -> void:
 		box = _page_for(key)
 		control_labels[key] = _label(box, key.capitalize())
 		var slider := HSlider.new()
-		slider.custom_minimum_size.y = 34
+		slider.custom_minimum_size.y = 44
 		slider.min_value = 0.7
 		slider.max_value = 1.35
 		slider.step = 0.025
@@ -321,8 +333,10 @@ func _build_ui() -> void:
 	var anatomy_toggle := Button.new()
 	anatomy_toggle.text = "Organic shaping ▸"
 	anatomy_toggle.toggle_mode = true
+	_style_control(anatomy_toggle, 46.0, 16)
 	box.add_child(anatomy_toggle)
 	var anatomy_group := VBoxContainer.new()
+	anatomy_group.add_theme_constant_override("separation", 8)
 	anatomy_group.hide()
 	box.add_child(anatomy_group)
 	anatomy_toggle.toggled.connect(func(open: bool):
@@ -334,7 +348,7 @@ func _build_ui() -> void:
 		slider.min_value = 0.6
 		slider.max_value = 1.5
 		slider.step = 0.05
-		slider.custom_minimum_size.y = 34
+		slider.custom_minimum_size.y = 44
 		slider.value = design.values[key]
 		anatomy_group.add_child(slider)
 		controls[key] = slider
@@ -349,6 +363,7 @@ func _build_ui() -> void:
 		option.add_item("Inherit")
 		for title in Definition.OPTIONS.surface:
 			option.add_item(title)
+		_style_control(option, 46.0, 16)
 		box.add_child(option)
 		controls[key] = option
 		option.item_selected.connect(func(index: int):
@@ -359,6 +374,7 @@ func _build_ui() -> void:
 		box = pages["Effects"] if key.begins_with("effect_") else pages["Appearance"]
 		control_labels[key] = _label(box, key.capitalize())
 		var slider := HSlider.new()
+		slider.custom_minimum_size.y = 44
 		slider.min_value = 0.25
 		slider.max_value = 2.0
 		slider.step = 0.05
@@ -373,6 +389,7 @@ func _build_ui() -> void:
 	var effect_mode := OptionButton.new()
 	for label in ["Always", "Combat only", "Off"]:
 		effect_mode.add_item(label)
+	_style_control(effect_mode, 46.0, 16)
 	box.add_child(effect_mode)
 	controls["effect_mode"] = effect_mode
 	effect_mode.item_selected.connect(func(index: int):
@@ -383,7 +400,7 @@ func _build_ui() -> void:
 		control_labels[key] = _label(box, key.capitalize())
 		var picker := ColorPickerButton.new()
 		picker.color = design.values[key]
-		picker.custom_minimum_size.y = 30
+		picker.custom_minimum_size.y = 44
 		box.add_child(picker)
 		controls[key] = picker
 		picker.color_changed.connect(func(value: Color):
@@ -394,6 +411,7 @@ func _build_ui() -> void:
 	animations = OptionButton.new()
 	for clip in ["Idle", "Walk", "Run", "Jump", "Bite"]:
 		animations.add_item(clip)
+	_style_control(animations, 46.0, 16)
 	box.add_child(animations)
 	animations.item_selected.connect(func(index: int): creature.play_motion(animations.get_item_text(index)))
 	_label(box, "Animation speed")
@@ -402,6 +420,7 @@ func _build_ui() -> void:
 	playback.max_value = 2.0
 	playback.step = 0.05
 	playback.value = 1.0
+	playback.custom_minimum_size.y = 40
 	box.add_child(playback)
 	playback.value_changed.connect(func(value: float): creature.playback_speed = value)
 	_label(box, "Drag to orbit • wheel to zoom")
@@ -454,10 +473,12 @@ func _build_ui() -> void:
 	region_picker.add_item("All")
 	for region in Definition.REGIONS:
 		region_picker.add_item(region)
+	_style_control(region_picker, 46.0, 16)
 	box.add_child(region_picker)
 	var lock_toggle := Button.new()
 	lock_toggle.text = "Feature locks ▸"
 	lock_toggle.toggle_mode = true
+	_style_control(lock_toggle, 46.0, 16)
 	box.add_child(lock_toggle)
 	var lock_grid := GridContainer.new()
 	lock_grid.columns = 2
@@ -469,6 +490,7 @@ func _build_ui() -> void:
 	for key in design.values:
 		var lock := CheckBox.new()
 		lock.text = str(key).capitalize()
+		_style_control(lock, 40.0, 15)
 		lock_grid.add_child(lock)
 		lock.toggled.connect(func(enabled: bool):
 			if enabled:
@@ -481,21 +503,26 @@ func _build_ui() -> void:
 	var presets := OptionButton.new()
 	for title in ["Ember fox", "Storm wolf", "Moon cat", "Stone bear", "Forest reptile", "Ember imp", "Aqua slime", "Moon spirit", "Storm bird", "Crystal dragon", "Forest serpent", "Reef swimmer", "Jade beetle", "Bloom guardian"]:
 		presets.add_item(title)
+	_style_control(presets, 46.0, 16)
 	box.add_child(presets)
 	var apply := Button.new()
 	apply.text = "Apply preset"
+	_style_control(apply, 48.0, 16)
 	box.add_child(apply)
 	apply.pressed.connect(func():
 		design.apply_preset(presets.selected)
 		_sync_controls())
 	box = pages["Library"]
 	var status := Label.new()
+	status.add_theme_font_size_override("font_size", 16)
 	var save := Button.new()
 	save.text = "Save creature"
+	_style_control(save, 48.0, 16)
 	box.add_child(save)
 	save.pressed.connect(func(): status.text = "Save: " + error_string(design.save_design()))
 	var load_button := Button.new()
 	load_button.text = "Load creature"
+	_style_control(load_button, 48.0, 16)
 	box.add_child(load_button)
 	load_button.pressed.connect(func():
 		var result := design.load_design()
@@ -535,7 +562,7 @@ func _apply_layout(portrait: bool) -> void:
 	var nav: GridContainer = shell.get_node_or_null("NavGrid") as GridContainer if shell != null else null
 	if portrait:
 		# Bottom-sheet drawer layout: top area of screen displays creature, bottom holds controls
-		var sheet_height := minf(vp_size.y * 0.52, 440.0)
+		var sheet_height := minf(vp_size.y * 0.54, 520.0)
 		studio_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		studio_panel.offset_left = 10
 		studio_panel.offset_right = -10
@@ -549,7 +576,7 @@ func _apply_layout(portrait: bool) -> void:
 		studio_panel.offset_left = 12
 		studio_panel.offset_top = 12
 		studio_panel.offset_bottom = -12
-		studio_panel.offset_right = 320
+		studio_panel.offset_right = 380
 		if nav != null:
 			nav.columns = 2
 	_update_camera()
@@ -590,13 +617,17 @@ func _build_library(box: VBoxContainer) -> void:
 	_label(box, "Named creature library")
 	library_name = LineEdit.new()
 	library_name.placeholder_text = "New creature name"
+	_style_control(library_name, 46.0, 16)
 	box.add_child(library_name)
 	library_picker = OptionButton.new()
+	_style_control(library_picker, 46.0, 16)
 	box.add_child(library_picker)
 	library_status = Label.new()
+	library_status.add_theme_font_size_override("font_size", 15)
 	library_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var save_new := Button.new()
 	save_new.text = "Save new / duplicate"
+	_style_control(save_new, 48.0, 16)
 	box.add_child(save_new)
 	save_new.pressed.connect(func():
 		var result := design.save_named(library_name.text.strip_edges())
@@ -605,6 +636,7 @@ func _build_library(box: VBoxContainer) -> void:
 			_refresh_library())
 	var load_named := Button.new()
 	load_named.text = "Load selected creature"
+	_style_control(load_named, 48.0, 16)
 	box.add_child(load_named)
 	load_named.pressed.connect(func():
 		if library_picker.selected < 0:
@@ -617,6 +649,7 @@ func _build_library(box: VBoxContainer) -> void:
 			_sync_controls())
 	var rename := Button.new()
 	rename.text = "Rename selected"
+	_style_control(rename, 48.0, 16)
 	box.add_child(rename)
 	rename.pressed.connect(func():
 		if library_picker.selected < 0:
@@ -627,6 +660,7 @@ func _build_library(box: VBoxContainer) -> void:
 			_refresh_library())
 	var remove := Button.new()
 	remove.text = "Delete selected creature..."
+	_style_control(remove, 48.0, 16)
 	box.add_child(remove)
 	remove.pressed.connect(func():
 		if library_picker.selected < 0:
@@ -644,6 +678,7 @@ func _build_library(box: VBoxContainer) -> void:
 	for stage in [1, 2]:
 		var evolve := Button.new()
 		evolve.text = "Preview evolution +%d" % stage
+		_style_control(evolve, 48.0, 16)
 		box.add_child(evolve)
 		evolve.pressed.connect(func():
 			design.evolve_design(int(stage))
@@ -665,6 +700,7 @@ func _export_choice(box: VBoxContainer, title: String, items: Array[String], sel
 	for item in items:
 		picker.add_item(item)
 	picker.select(selected)
+	_style_control(picker, 46.0, 16)
 	box.add_child(picker)
 	return picker
 
@@ -673,15 +709,17 @@ func _build_export(box: VBoxContainer) -> void:
 	add_child(exporter)
 	export_button = Button.new()
 	export_button.text = "Export 2D sprites"
-	export_button.custom_minimum_size.y = 56
+	_style_control(export_button, 56.0, 18)
 	box.add_child(export_button)
 	export_button.pressed.connect(_choose_export_path)
 	animated_model = CheckBox.new()
 	animated_model.text = "Include 3D animation clips"
 	animated_model.button_pressed = true
+	_style_control(animated_model, 42.0, 16)
 	box.add_child(animated_model)
 	var model_button := Button.new()
 	model_button.text = "Export 3D model (GLB)"
+	_style_control(model_button, 52.0, 17)
 	box.add_child(model_button)
 	model_button.pressed.connect(_choose_model_path)
 	export_status = _label(box, "")
@@ -731,6 +769,7 @@ func _restore_history(redo: bool) -> void:
 func _build_attachment_editor(box: VBoxContainer) -> void:
 	_label(box, "Custom torso attachments")
 	attachment_picker = OptionButton.new()
+	_style_control(attachment_picker, 46.0, 16)
 	box.add_child(attachment_picker)
 	attachment_picker.item_selected.connect(func(_i: int): _sync_attachments())
 	var row := HBoxContainer.new()
@@ -738,6 +777,8 @@ func _build_attachment_editor(box: VBoxContainer) -> void:
 	for title in ["Add", "Duplicate", "Remove"]:
 		var button := Button.new()
 		button.text = title
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_style_control(button, 44.0, 16)
 		row.add_child(button)
 		button.pressed.connect(func():
 			var entries: Array = design.values.attachments
@@ -756,6 +797,7 @@ func _build_attachment_editor(box: VBoxContainer) -> void:
 	var kind := OptionButton.new()
 	for title in Definition.ATTACHMENT_TYPES:
 		kind.add_item(title)
+	_style_control(kind, 46.0, 16)
 	box.add_child(kind)
 	attachment_fields.kind = kind
 	kind.item_selected.connect(func(i: int): _edit_attachment("kind", i))
@@ -766,12 +808,13 @@ func _build_attachment_editor(box: VBoxContainer) -> void:
 		slider.min_value = limits[0]
 		slider.max_value = limits[1]
 		slider.step = limits[2]
-		slider.custom_minimum_size.y = 36
+		slider.custom_minimum_size.y = 44
 		box.add_child(slider)
 		attachment_fields[key] = slider
 		slider.value_changed.connect(func(v: float): _edit_attachment(key, v))
 	var mirror := CheckBox.new()
 	mirror.text = "Mirror across body"
+	_style_control(mirror, 40.0, 15)
 	box.add_child(mirror)
 	attachment_fields.mirror = mirror
 	mirror.toggled.connect(func(v: bool): _edit_attachment("mirror", v))
@@ -811,9 +854,11 @@ func _build_studio_tools(box: VBoxContainer) -> void:
 	mutation.max_value = 0.2
 	mutation.step = 0.01
 	mutation.value = 0.05
+	mutation.custom_minimum_size.y = 42
 	box.add_child(mutation)
 	var breed := Button.new()
 	breed.text = "Crossbreed with selected"
+	_style_control(breed, 48.0, 16)
 	box.add_child(breed)
 	breed.pressed.connect(func():
 		if library_picker.selected < 0:
@@ -832,11 +877,13 @@ func _build_studio_tools(box: VBoxContainer) -> void:
 	_label(box, "Studio background")
 	var background := ColorPickerButton.new()
 	background.color = studio_env.background_color
+	background.custom_minimum_size.y = 44
 	box.add_child(background)
 	background.color_changed.connect(func(c: Color): studio_env.background_color = c)
 	for title in ["Save recovery snapshot", "Restore recovery snapshot"]:
 		var button := Button.new()
 		button.text = title
+		_style_control(button, 48.0, 16)
 		box.add_child(button)
 		button.pressed.connect(func():
 			var result: Error
